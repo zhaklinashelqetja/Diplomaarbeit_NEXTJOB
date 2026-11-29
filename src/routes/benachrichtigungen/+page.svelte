@@ -84,6 +84,10 @@
                 throw new Error(`HTTP ${response.status}`);
             }
 
+            window.dispatchEvent(
+                new Event('notifications-updated')
+            );
+
             await loadNotifications();
         } catch (e) {
             error = 'Änderung konnte nicht gespeichert werden.';
