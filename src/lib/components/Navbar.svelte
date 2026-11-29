@@ -15,6 +15,86 @@
 
 
     let unreadNotifications = $state(0);
+    let unreadMessages = $state(0);
+
+    $effect(() => {
+        const loggedIn = $isLoggedIn;
+        const userId = $currentUser?.user_id;
+
+        let active = true;
+        let pending = false;
+        let refreshAgain = false;
+
+        unreadMessages = 0;
+
+        if (!loggedIn || !userId) return;
+
+        async function refreshMessages() {
+            if (!active) return;
+
+            if (pending) {
+                refreshAgain = true;
+                return;
+            }
+
+            pending = true;
+
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+
+                const response = await fetch(
+                    `${API_URL}/api/messages/conversations`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        },
+                        cache: 'no-store'
+                    }
+                );
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (active && Array.isArray(data)) {
+                    unreadMessages = data.reduce(
+                        (total, conversation) =>
+                            total + (Number(conversation.unread) || 0),
+                        0
+                    );
+                }
+            } catch (error) {
+                console.error('Message refresh failed:', error);
+            } finally {
+                pending = false;
+
+                if (active && refreshAgain) {
+                    refreshAgain = false;
+                    refreshMessages();
+                }
+            }
+        }
+
+        refreshMessages();
+
+        const timer = setInterval(refreshMessages, 15000);
+
+        window.addEventListener(
+            'messages-updated',
+            refreshMessages
+        );
+
+        return () => {
+            active = false;
+            clearInterval(timer);
+
+            window.removeEventListener(
+                'messages-updated',
+                refreshMessages
+            );
+        };
+    });
 
     $effect(() => {
         const loggedIn = $isLoggedIn;
@@ -332,7 +412,16 @@
                     class="nav-icon-link"
                     class:active={isActive('/chat')}
                 >
-                    <MessageCircle size={21} strokeWidth={1.7} />
+                    <span class="notification-bell">
+                        <MessageCircle size={21} strokeWidth={1.7} />
+                        {#if unreadMessages > 0}
+                            <span class="notification-badge">
+                                {unreadMessages > 99
+                                    ? '99+'
+                                    : unreadMessages}
+                            </span>
+                        {/if}
+                    </span>
                     <span>{m.nav_messages()}</span>
                 </a>
 
@@ -609,7 +698,16 @@
                     onclick={closeMenu}
                     class="mobile-link"
                 >
-                    <MessageCircle size={19} />
+                    <span class="notification-bell">
+                        <MessageCircle size={19} />
+                        {#if unreadMessages > 0}
+                            <span class="notification-badge">
+                                {unreadMessages > 99
+                                    ? '99+'
+                                    : unreadMessages}
+                            </span>
+                        {/if}
+                    </span>
                     {m.nav_messages()}
                 </a>
 
