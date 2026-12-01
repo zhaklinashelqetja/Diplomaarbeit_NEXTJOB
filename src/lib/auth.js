@@ -34,7 +34,6 @@ export async function loadCurrentUser() {
 
     try {
         const res = await fetch(`${API_URL}/api/auth/me`, {
-            credentials: 'include',
             headers: {
                 Authorization: `Bearer ${token}`
             }
@@ -76,7 +75,6 @@ export async function logout() {
     try {
         const res = await fetch(`${API_URL}/api/auth/logout`, {
             method: 'POST',
-            credentials: 'include',
             headers: token
                 ? { Authorization: `Bearer ${token}` }
                 : {}

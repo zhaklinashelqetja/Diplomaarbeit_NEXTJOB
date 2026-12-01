@@ -13,6 +13,151 @@
         LogOut, Search, Info
     } from '@lucide/svelte';
 
+
+    let unreadNotifications = $state(0);
+    let unreadMessages = $state(0);
+
+    $effect(() => {
+        const loggedIn = $isLoggedIn;
+        const userId = $currentUser?.user_id;
+
+        let active = true;
+        let pending = false;
+        let refreshAgain = false;
+
+        unreadMessages = 0;
+
+        if (!loggedIn || !userId) return;
+
+        async function refreshMessages() {
+            if (!active) return;
+
+            if (pending) {
+                refreshAgain = true;
+                return;
+            }
+
+            pending = true;
+
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+
+                const response = await fetch(
+                    `${API_URL}/api/messages/conversations`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        },
+                        cache: 'no-store'
+                    }
+                );
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (active && Array.isArray(data)) {
+                    unreadMessages = data.reduce(
+                        (total, conversation) =>
+                            total + (Number(conversation.unread) || 0),
+                        0
+                    );
+                }
+            } catch (error) {
+                console.error('Message refresh failed:', error);
+            } finally {
+                pending = false;
+
+                if (active && refreshAgain) {
+                    refreshAgain = false;
+                    refreshMessages();
+                }
+            }
+        }
+
+        refreshMessages();
+
+        const timer = setInterval(refreshMessages, 15000);
+
+        window.addEventListener(
+            'messages-updated',
+            refreshMessages
+        );
+
+        return () => {
+            active = false;
+            clearInterval(timer);
+
+            window.removeEventListener(
+                'messages-updated',
+                refreshMessages
+            );
+        };
+    });
+
+    $effect(() => {
+        const loggedIn = $isLoggedIn;
+        const userId = $currentUser?.user_id;
+        let active = true;
+        let pending = false;
+
+        unreadNotifications = 0;
+
+        if (!loggedIn || !userId) return;
+
+        async function refreshNotifications() {
+            if (pending) return;
+            pending = true;
+
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return;
+
+                const response = await fetch(
+                    `${API_URL}/api/notifications?unread=1`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        },
+                        cache: 'no-store'
+                    }
+                );
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (active && Array.isArray(data)) {
+                    unreadNotifications = data.length;
+                }
+            } catch (error) {
+                console.error('Notification refresh failed:', error);
+            } finally {
+                pending = false;
+            }
+        }
+
+        refreshNotifications();
+
+        const timer = setInterval(refreshNotifications, 15000);
+
+        window.addEventListener(
+            'notifications-updated',
+            refreshNotifications
+        );
+
+        return () => {
+            active = false;
+            clearInterval(timer);
+
+            window.removeEventListener(
+                'notifications-updated',
+                refreshNotifications
+            );
+        };
+    });
+
     let menuOpen = $state(false);
     let profileOpen = $state(false);
     let searchQuery = $state('');
@@ -62,10 +207,15 @@
         profileOpen = false;
     }
 
-    function handleLogout() {
-        logout();
+    async function handleLogout() {
+        const success = await logout();
+
+        if (!success) {
+            console.error('Server logout failed.');
+        }
+
         closeMenu();
-        goto(resolve('/'));
+        await goto(resolve('/'));
     }
 
     function isActive(path) {
@@ -248,12 +398,12 @@
 
                 {#if accountType === 'jobnehmer'}
                     <a
-                        href={resolve('/jobnehmer/profil')}
+                        href={resolve('/jobnehmer/hauptseite')}
                         class="nav-icon-link"
-                        class:active={isActive('/jobnehmer/profil')}
+                        class:active={isActive('/jobnehmer/hauptseite')}
                     >
                         <UserRound size={21} strokeWidth={1.7} />
-                        <span>{m.nav_my_profile()}</span>
+                        <span>{m.nav_my_area()}</span>
                     </a>
                 {/if}
 
@@ -262,7 +412,16 @@
                     class="nav-icon-link"
                     class:active={isActive('/chat')}
                 >
-                    <MessageCircle size={21} strokeWidth={1.7} />
+                    <span class="notification-bell">
+                        <MessageCircle size={21} strokeWidth={1.7} />
+                        {#if unreadMessages > 0}
+                            <span class="notification-badge">
+                                {unreadMessages > 99
+                                    ? '99+'
+                                    : unreadMessages}
+                            </span>
+                        {/if}
+                    </span>
                     <span>{m.nav_messages()}</span>
                 </a>
 
@@ -271,7 +430,18 @@
                     class="nav-icon-link"
                     class:active={isActive('/benachrichtigungen')}
                 >
-                    <Bell size={21} strokeWidth={1.7} />
+                    
+                    <span class="notification-bell">
+                        <Bell size={21} strokeWidth={1.7} />
+                        {#if unreadNotifications > 0}
+                            <span class="notification-badge">
+                                {unreadNotifications >= 50
+                                    ? '50+'
+                                    : unreadNotifications}
+                            </span>
+                        {/if}
+                    </span>
+
                     <span>{m.nav_notifications()}</span>
                 </a>
             {:else}
@@ -514,12 +684,12 @@
             {#if $isLoggedIn}
                 {#if accountType === 'jobnehmer'}
                     <a
-                        href={resolve('/jobnehmer/profil')}
+                        href={resolve('/jobnehmer/hauptseite')}
                         onclick={closeMenu}
                         class="mobile-link"
                     >
                         <UserRound size={19} />
-                        {m.nav_my_profile()}
+                        {m.nav_my_area()}
                     </a>
                 {/if}
 
@@ -528,7 +698,16 @@
                     onclick={closeMenu}
                     class="mobile-link"
                 >
-                    <MessageCircle size={19} />
+                    <span class="notification-bell">
+                        <MessageCircle size={19} />
+                        {#if unreadMessages > 0}
+                            <span class="notification-badge">
+                                {unreadMessages > 99
+                                    ? '99+'
+                                    : unreadMessages}
+                            </span>
+                        {/if}
+                    </span>
                     {m.nav_messages()}
                 </a>
 
@@ -537,7 +716,18 @@
                     onclick={closeMenu}
                     class="mobile-link"
                 >
-                    <Bell size={19} />
+                    
+                    <span class="notification-bell">
+                        <Bell size={19} />
+                        {#if unreadNotifications > 0}
+                            <span class="notification-badge">
+                                {unreadNotifications >= 50
+                                    ? '50+'
+                                    : unreadNotifications}
+                            </span>
+                        {/if}
+                    </span>
+
                     {m.nav_notifications()}
                 </a>
 
@@ -1319,5 +1509,30 @@
         .how-link {
             max-width: 90px;
         }
+    }
+
+    .notification-bell {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .notification-badge {
+        position: absolute;
+        top: -7px;
+        right: -10px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 20px;
+        background: #dc2626;
+        color: white;
+        font-size: 10px;
+        font-weight: 700;
+        border: 2px solid var(--color-off-white);
     }
 </style>

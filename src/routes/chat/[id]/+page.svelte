@@ -98,6 +98,10 @@
             partner = partnerData;
             messages = messageData;
 
+            window.dispatchEvent(
+                new Event('messages-updated')
+            );
+
             return true;
         } catch {
             if (active) error = 'chat_server_error';
@@ -153,6 +157,10 @@
             );
 
             if (newIncomingMessages.length > 0) {
+                window.dispatchEvent(
+                    new Event('messages-updated')
+                );
+
                 const combined = new Map();
 
                 for (const message of messages) {

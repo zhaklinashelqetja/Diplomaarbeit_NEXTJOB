@@ -32,7 +32,6 @@
 
 		try {
 			const res = await fetch(`${API_URL}/api/auth/login`, {
-                                credentials: 'include',
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json'
@@ -73,7 +72,6 @@
 
 			// 3. Benutzerdaten vom Backend abrufen
 			const userRes = await fetch(`${API_URL}/api/auth/me`, {
-                                credentials: 'include',
 				headers: {
 					Authorization: `Bearer ${data.token}`
 				}
