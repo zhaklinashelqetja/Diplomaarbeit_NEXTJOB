@@ -181,7 +181,19 @@
                     class:unread={!notification.is_read}
                 >
                     <div class="notification-icon">
-                        <Bell size={21} strokeWidth={1.6} />
+                        {#if notification.sender_avatar_path}
+                            <img
+                                src={new URL(notification.sender_avatar_path, API_URL).href}
+                                alt={`${notification.sender_first_name || ''} ${notification.sender_last_name || ''}`.trim()}
+                            />
+                        {:else if notification.sender_id}
+                            <span class="notification-initials">
+                                {notification.sender_first_name?.charAt(0) || ''}
+                                {notification.sender_last_name?.charAt(0) || ''}
+                            </span>
+                        {:else}
+                            <Bell size={21} strokeWidth={1.6} />
+                        {/if}
                     </div>
 
                     <div class="notification-content">
@@ -309,6 +321,22 @@
         flex-shrink: 0;
         border-radius: 50%;
         background: var(--color-sage);
+    }
+
+    .notification-icon {
+        overflow: hidden;
+    }
+
+    .notification-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .notification-initials {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
     }
 
     .notification-content {
