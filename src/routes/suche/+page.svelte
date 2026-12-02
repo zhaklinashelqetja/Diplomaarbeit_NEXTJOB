@@ -1,7 +1,6 @@
 
 <script>
     import { formatNumber } from '$lib/l10n.js';
-    import { onMount } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { resolve } from '$app/paths';
@@ -30,7 +29,8 @@
     let searchInput = $state('');
     let selectedCategory = $state('all');
 
-    let initialized = $state(false);
+    let userSearchHint = $state('');
+    let currentUserId = $state(null);
 
     const normalize = (value) =>
         String(value ?? '')
@@ -56,18 +56,7 @@
         )
     );
 
-    let filteredWorkers = $derived(
-        workers.filter((worker) =>
-            matches(
-                [
-                    worker.full_name,
-                    (worker.headline_localized ?? worker.headline),
-                    worker.neighborhood
-                ].join(' '),
-                query
-            )
-        )
-    );
+    let filteredWorkers = $derived(workers);
 
     let visibleProblems = $derived(
         category === 'users' ? [] : filteredProblems
@@ -116,54 +105,103 @@
             : 'all';
     });
 
-    onMount(() => {
-        initialized = true;
-
+    $effect(() => {
+        const term = query.trim();
+        const type = category;
         const controller = new AbortController();
 
         async function loadResults() {
             loading = true;
             error = '';
+            userSearchHint = '';
+            problems = [];
+            workers = [];
+            currentUserId = null;
+
+            const token = localStorage.getItem('token');
+            const headers = token
+                ? { Authorization: `Bearer ${token}` }
+                : {};
+
+            async function loadJobs() {
+                if (type === 'users') return [];
+
+                const response = await fetch(
+                    localizedUrl(`${API_URL}/api/problems`),
+                    { signal: controller.signal }
+                );
+
+                if (!response.ok) throw new Error('Jobs');
+
+                const data = await response.json();
+                return Array.isArray(data)
+                    ? data : data.items ?? [];
+            }
+
+            async function loadUsers() {
+                if (type === 'jobs') return [];
+
+                if (!token) {
+                    userSearchHint = 'login';
+                    return [];
+                }
+
+                if (term.length < 2) {
+                    userSearchHint = 'minimum';
+                    return [];
+                }
+
+                const me = await fetch(
+                    `${API_URL}/api/auth/me`,
+                    { headers, signal: controller.signal }
+                );
+
+                if (!me.ok) throw new Error('Login');
+
+                const current = await me.json();
+
+                if (controller.signal.aborted) return [];
+
+                currentUserId = Number(current.user_id);
+
+                const url = new URL('/api/users', API_URL);
+                url.searchParams.set('q', term);
+                url.searchParams.set('per_page', '50');
+
+                const response = await fetch(url, {
+                    headers,
+                    signal: controller.signal
+                });
+
+                if (!response.ok) throw new Error('Users');
+
+                const data = await response.json();
+
+                return (data.items ?? []).map(user => ({
+                    ...user,
+                    worker_id: user.user_id,
+                    full_name: [
+                        user.first_name,
+                        user.last_name
+                    ].filter(Boolean).join(' ')
+                }));
+            }
 
             try {
-                const responses = await Promise.allSettled([
-                    fetch(localizedUrl(`${API_URL}/api/problems`), {
-                        signal: controller.signal
-                    }),
-                    fetch(localizedUrl(`${API_URL}/api/workers`), {
-                        signal: controller.signal
-                    })
+                const results = await Promise.allSettled([
+                    loadJobs(),
+                    loadUsers()
                 ]);
 
-                const failed = [];
+                if (controller.signal.aborted) return;
 
-                if (
-                    responses[0].status === 'fulfilled' &&
-                    responses[0].value.ok
-                ) {
-                    const data = await responses[0].value.json();
-                    problems = Array.isArray(data) ? data : [];
-                } else {
-                    failed.push(m.search_jobs());
-                }
+                problems = results[0].status === 'fulfilled'
+                    ? results[0].value : [];
 
-                if (
-                    responses[1].status === 'fulfilled' &&
-                    responses[1].value.ok
-                ) {
-                    const data = await responses[1].value.json();
-                    workers = Array.isArray(data) ? data : [];
-                } else {
-                    failed.push(m.search_workers());
-                }
+                workers = results[1].status === 'fulfilled'
+                    ? results[1].value : [];
 
-                if (failed.length) {
-                    error = m.search_load_failed({
-                        items: failed.join(` ${m.search_and()} `)
-                    });
-                }
-            } catch (err) {
-                if (err.name !== 'AbortError') {
+                if (results.some(r => r.status === 'rejected')) {
                     error = m.search_load_error();
                 }
             } finally {
@@ -244,7 +282,7 @@
                     onclick={() => changeCategory('users')}
                 >
                     <UserRound size={17} />
-                    {m.search_workers()}
+                    {m.public_profile_people()}
                 </button>
             </div>
 
@@ -269,6 +307,14 @@
                     <AlertCircle size={19} />
                     <span>{error}</span>
                 </div>
+            {/if}
+
+            {#if userSearchHint}
+                <p class="search-hint">
+                    {userSearchHint === 'login'
+                        ? m.public_profile_login_hint()
+                        : m.public_profile_minimum_hint()}
+                </p>
             {/if}
 
             {#if totalResults === 0}
@@ -340,8 +386,8 @@
                     <section class="results-section">
                         <div class="section-heading">
                             <div>
-                                <span class="section-label">{m.search_workers_label()}</span>
-                                <h2>{m.search_experienced_people()}</h2>
+                                <span class="section-label">{m.public_profile_people()}</span>
+                                <h2>{m.public_profile_found_people()}</h2>
                             </div>
 
                             <span class="section-count">
@@ -353,26 +399,44 @@
                             {#each visibleWorkers as worker, index (worker.worker_id ?? `worker-${index}`)}
                                 <article class="result-card worker-card">
                                     <div class="worker-heading">
-                                        <div class="worker-avatar">
-                                            {(worker.full_name || '?')
-                                                .charAt(0)
-                                                .toUpperCase()}
-                                        </div>
+                                        <a
+                                            class="worker-avatar"
+                                            href={resolve(`/profil/${worker.worker_id}`)}
+                                            aria-label={worker.full_name}
+                                        >
+                                            {#if worker.avatar_path}
+                                                <img
+                                                    src={new URL(worker.avatar_path, API_URL).href}
+                                                    alt={worker.full_name}
+                                                />
+                                            {:else}
+                                                {(worker.first_name || '?').charAt(0).toUpperCase()}{(worker.last_name || '').charAt(0).toUpperCase()}
+                                            {/if}
+                                        </a>
 
                                         <div>
                                             <span class="card-type">
                                                 <UserRound size={14} />
-                                                {m.search_worker_singular()}
+                                                {worker.account_type === 'jobgeber'
+                                                    ? m.public_profile_employer()
+                                                    : m.public_profile_worker()}
                                             </span>
 
                                             <h3>
-                                                {worker.full_name || m.search_worker_singular()}
+                                                <a
+                                                    class="profile-name"
+                                                    href={resolve(`/profil/${worker.worker_id}`)}
+                                                >
+                                                    {worker.full_name}
+                                                </a>
                                             </h3>
                                         </div>
                                     </div>
 
                                     <p class="card-description">
-                                        {(worker.headline_localized ?? worker.headline) || m.search_local_worker()}
+                                        {worker.account_type === 'jobgeber'
+                                                    ? m.public_profile_employer()
+                                                    : m.public_profile_worker()}
                                     </p>
 
                                     <div class="card-footer">
@@ -388,14 +452,13 @@
                                         {/if}
                                     </div>
 
-                                    {#if worker.worker_id != null}
+                                    {#if currentUserId !== null && Number(worker.worker_id) !== currentUserId}
                                         <a
                                             href={resolve(`/chat/${worker.worker_id}`)}
                                             class="chat-worker-button"
                                             aria-label={`${m.chat_send()} – ${worker.full_name || m.search_worker_singular()}`}
                                         >
-                                            <MessageCircle size={18} />
-                                            {m.chat_send()}
+                                            <MessageCircle size={19} />
                                         </a>
                                     {/if}
                                 </article>
@@ -799,5 +862,40 @@
         .result-card {
             min-height: 195px;
         }
+    }
+
+    .worker-avatar {
+        overflow: hidden;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .worker-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .profile-name {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .profile-name:hover {
+        color: var(--color-fresh);
+        text-decoration: underline;
+    }
+
+    .search-hint {
+        font-size: 13px;
+        opacity: 0.7;
+        margin-bottom: 24px;
+    }
+
+    .chat-worker-button {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        align-self: flex-end;
     }
 </style>
