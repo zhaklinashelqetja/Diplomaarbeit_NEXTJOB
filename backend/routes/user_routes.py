@@ -4,10 +4,91 @@ import uuid
 from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.utils import secure_filename
 
-from auth import login_required
+from auth import login_required, optional_auth
 from db import execute, fetch_all, fetch_one
 
 bp = Blueprint("users", __name__, url_prefix="/api/users")
+
+# Only these columns ever leave the API in search / follower lists:
+# no email, no phone, no password data.
+PUBLIC_USER_COLUMNS = (
+    "u.user_id, u.user_id AS id, u.first_name, u.last_name, "
+    "u.account_type, u.avatar_path, n.name AS neighborhood")
+
+
+def escape_like(text):
+    """'ana_b%' -> 'ana\\_b\\%': the user's text is searched literally,
+    % and _ typed by the user are not SQL wildcards."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def follow_counts(user_id):
+    return fetch_one(
+        "SELECT (SELECT COUNT(*) FROM follows f JOIN users u "
+        "        ON u.user_id = f.follower_id AND u.is_active "
+        "        WHERE f.followed_id = %s) AS followers_count, "
+        "       (SELECT COUNT(*) FROM follows f JOIN users u "
+        "        ON u.user_id = f.followed_id AND u.is_active "
+        "        WHERE f.follower_id = %s) AS following_count",
+        (user_id, user_id))
+
+
+def follow_list(user_id, direction, limit=50, offset=0):
+    """direction='followers': who follows user_id
+       direction='following': whom user_id follows
+    Deactivated accounts are hidden."""
+    me_col, other_col = (("followed_id", "follower_id")
+                         if direction == "followers"
+                         else ("follower_id", "followed_id"))
+    return fetch_all(
+        f"SELECT {PUBLIC_USER_COLUMNS}, f.created_at AS followed_at "
+        f"FROM follows f "
+        f"JOIN users u ON u.user_id = f.{other_col} AND u.is_active = TRUE "
+        f"LEFT JOIN neighborhoods n ON n.neighborhood_id = u.neighborhood_id "
+        f"WHERE f.{me_col} = %s "
+        f"ORDER BY f.created_at DESC LIMIT %s OFFSET %s",
+        (user_id, limit, offset))
+
+
+# ---------- search ----------
+
+@bp.get("")
+@login_required
+def search_users():
+    """GET /api/users?q=ana&page=1&per_page=20[&account_type=jobnehmer]
+    Finds active users (jobgeber AND jobnehmer) by first name, last name
+    or full name ("Ana Kola" and "Kola Ana" both match). Admins are not
+    listed. Names that START with q come first."""
+    q = " ".join((request.args.get("q") or "").split())   # trim + 1 space
+    if len(q) < 2:
+        return jsonify({"error": "q needs at least 2 characters"}), 400
+    account_type = request.args.get("account_type")
+    page     = max(request.args.get("page", 1, type=int), 1)
+    per_page = min(max(request.args.get("per_page", 20, type=int), 1), 50)
+
+    where = ("WHERE u.is_active = TRUE AND u.is_admin = FALSE "
+             "AND (CONCAT(u.first_name, ' ', u.last_name) LIKE %s "
+             "     OR CONCAT(u.last_name, ' ', u.first_name) LIKE %s)")
+    contains    = f"%{escape_like(q)}%"     # anywhere in the name
+    starts_with = f"{escape_like(q)}%"      # for sorting the best hits first
+    params = [contains, contains]
+    if account_type in ("jobgeber", "jobnehmer"):
+        where += " AND u.account_type = %s"
+        params.append(account_type)
+
+    total = fetch_one(f"SELECT COUNT(*) AS total FROM users u {where}",
+                      tuple(params))["total"]
+    items = fetch_all(
+        f"SELECT {PUBLIC_USER_COLUMNS} FROM users u "
+        f"LEFT JOIN neighborhoods n ON n.neighborhood_id = u.neighborhood_id "
+        f"{where} "
+        f"ORDER BY (u.first_name LIKE %s OR u.last_name LIKE %s) DESC, "
+        f"         u.first_name, u.last_name, u.user_id "
+        f"LIMIT %s OFFSET %s",
+        (*params, starts_with, starts_with, per_page, (page - 1) * per_page))
+    return jsonify({"items": items, "page": page, "per_page": per_page,
+                    "total": total,
+                    "pages": (total + per_page - 1) // per_page})
 
 
 def save_image(file, subfolder):
@@ -24,6 +105,7 @@ def save_image(file, subfolder):
 
 
 @bp.get("/<int:user_id>")
+@optional_auth
 def public_profile(user_id):
     user = fetch_one(
         "SELECT u.user_id, u.first_name, u.last_name, u.account_type, "
@@ -33,7 +115,71 @@ def public_profile(user_id):
         "WHERE u.user_id=%s AND u.is_active=TRUE", (user_id,))
     if user is None:
         return jsonify({"error": "User not found"}), 404
+    user.update(follow_counts(user_id))
+    # is_following: does the logged-in visitor follow this user?
+    # (null when nobody is logged in)
+    user["is_following"] = None
+    if g.user:
+        user["is_following"] = fetch_one(
+            "SELECT 1 FROM follows WHERE follower_id=%s AND followed_id=%s",
+            (g.user["user_id"], user_id)) is not None
     return jsonify(user)
+
+
+# ---------- follow / unfollow ----------
+
+@bp.post("/<int:user_id>/follow")
+@login_required
+def follow(user_id):
+    me = g.user
+    if user_id == me["user_id"]:
+        return jsonify({"error": "Cannot follow yourself"}), 400
+    if not fetch_one("SELECT user_id FROM users WHERE user_id=%s "
+                     "AND is_active=TRUE", (user_id,)):
+        return jsonify({"error": "User not found"}), 404
+    already = fetch_one("SELECT 1 FROM follows WHERE follower_id=%s "
+                        "AND followed_id=%s", (me["user_id"], user_id))
+    if not already:
+        execute("INSERT IGNORE INTO follows (follower_id, followed_id) "
+                "VALUES (%s,%s)", (me["user_id"], user_id))
+        name = f"{me['first_name']} {me['last_name']}"
+        execute(
+            "INSERT INTO notifications "
+            "(user_id, type, sender_id, message, message_translations) "
+            "VALUES (%s,'follow',%s,%s,JSON_OBJECT('de',%s,'sq',%s,'en',%s))",
+            (user_id, me["user_id"],
+             f"{name} started following you",
+             f"{name} folgt dir jetzt",
+             f"{name} filloi të të ndjekë",
+             f"{name} started following you"))
+    return jsonify({"following": user_id, **follow_counts(user_id)}), \
+        (200 if already else 201)
+
+
+@bp.delete("/<int:user_id>/follow")
+@login_required
+def unfollow(user_id):
+    execute("DELETE FROM follows WHERE follower_id=%s AND followed_id=%s",
+            (g.user["user_id"], user_id))
+    return jsonify({"unfollowed": user_id, **follow_counts(user_id)})
+
+
+@bp.get("/<int:user_id>/followers")
+@login_required
+def followers(user_id):
+    page     = max(request.args.get("page", 1, type=int), 1)
+    per_page = min(max(request.args.get("per_page", 50, type=int), 1), 100)
+    return jsonify(follow_list(user_id, "followers", per_page,
+                               (page - 1) * per_page))
+
+
+@bp.get("/<int:user_id>/following")
+@login_required
+def following(user_id):
+    page     = max(request.args.get("page", 1, type=int), 1)
+    per_page = min(max(request.args.get("per_page", 50, type=int), 1), 100)
+    return jsonify(follow_list(user_id, "following", per_page,
+                               (page - 1) * per_page))
 
 
 @bp.put("/me")

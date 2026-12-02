@@ -6,6 +6,7 @@ from auth import (clear_auth_cookie, consume_link_token, create_token,
                   set_auth_cookie)
 from db import execute, fetch_one
 from mailer import send_password_reset, send_verification
+from routes.user_routes import follow_counts, follow_list
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -94,7 +95,13 @@ def logout():
 @login_required
 def me():
     # g.user already has everything (incl. neighborhood + is_worker)
-    return jsonify({k: v for k, v in g.user.items() if k != "token_version"})
+    user = {k: v for k, v in g.user.items() if k != "token_version"}
+    # follow data for the profile page (jobnehmer/profil reads these keys)
+    uid = g.user["user_id"]
+    user.update(follow_counts(uid))
+    user["followers"] = follow_list(uid, "followers")
+    user["following"] = follow_list(uid, "following")
+    return jsonify(user)
 
 
 # ------------------------------------------------- email verification
