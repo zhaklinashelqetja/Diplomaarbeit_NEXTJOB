@@ -1,4 +1,3 @@
-
 import { browser } from '$app/environment';
 import { redirect } from '@sveltejs/kit';
 import { API_URL, localizedUrl } from '$lib/api.js';
@@ -13,7 +12,9 @@ const emptyStats = {
 
 const emptyData = {
     stats: emptyStats,
+    jobsPerMonth: [],
     categoryDemand: [],
+    neighborhoodDemand: [],
     topSearches: [],
     registrationGrowth: [],
     topProblems: [],
@@ -57,12 +58,15 @@ export async function load({ fetch }) {
         }
 
         // Statistiken abrufen
-        const response = await fetch(localizedUrl(`${API_URL}/api/admin/stats`), {
-            credentials: 'include',
-            headers: {
-                Authorization: `Bearer ${token}`
+        const response = await fetch(
+            localizedUrl(`${API_URL}/api/admin/stats`),
+            {
+                credentials: 'include',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
             }
-        });
+        );
 
         if (!response.ok) {
             console.error(
@@ -73,7 +77,9 @@ export async function load({ fetch }) {
 
             return {
                 ...emptyData,
-                error: m.admin_dashboard_api_error({ status: response.status })
+                error: m.admin_dashboard_api_error({
+                    status: response.status
+                })
             };
         }
 
@@ -88,7 +94,9 @@ export async function load({ fetch }) {
                 totalOffers: apiData.total_offers ?? 0,
                 reportedContent: apiData.reported_content ?? 0
             },
+            jobsPerMonth: apiData.jobs_per_month ?? [],
             categoryDemand: apiData.category_demand ?? [],
+            neighborhoodDemand: apiData.neighborhood_demand ?? [],
             topSearches: apiData.top_searches ?? [],
             registrationGrowth: apiData.registration_growth ?? [],
             topProblems: apiData.top_problems ?? [],
