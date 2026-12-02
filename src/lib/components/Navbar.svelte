@@ -10,7 +10,7 @@
     import {
         House, BriefcaseBusiness, MessageCircle, Bell,
         UserRound, Menu, X, ChevronDown, ArrowUpRight,
-        LogOut, Search, Info
+        LogOut, Search, Info, ShieldCheck
     } from '@lucide/svelte';
 
 
@@ -27,7 +27,7 @@
 
         unreadMessages = 0;
 
-        if (!loggedIn || !userId) return;
+        if (!loggedIn || !userId || $currentUser?.is_admin) return;
 
         async function refreshMessages() {
             if (!active) return;
@@ -104,7 +104,7 @@
 
         unreadNotifications = 0;
 
-        if (!loggedIn || !userId) return;
+        if (!loggedIn || !userId || $currentUser?.is_admin) return;
 
         async function refreshNotifications() {
             if (pending) return;
@@ -166,6 +166,12 @@
     let selectedLocale = $state(getLocale());
 
     let accountType = $derived($currentUser?.account_type);
+
+    let isAdmin = $derived(
+        $isLoggedIn &&
+        Boolean($currentUser?.is_admin) &&
+        $currentUser?.email?.toLowerCase() === 'admin@nextjob.al'
+    );
 
     let emailUnverified = $derived(
         $isLoggedIn &&
@@ -273,6 +279,7 @@
         </a>
 
         <!-- Suche -->
+        {#if !isAdmin}
         <div class="search-wrapper">
             <form
                 class="nav-search"
@@ -363,8 +370,30 @@
             {/if}
         </div>
 
+        {/if}
+
         <!-- Desktop Navigation -->
         <div class="desktop-navigation">
+            {#if isAdmin}
+                <a
+                    href={resolve('/')}
+                    class="nav-icon-link"
+                    class:active={isActive('/')}
+                >
+                    <House size={21} strokeWidth={1.7} />
+                    <span>{m.nav_start()}</span>
+                </a>
+
+                <a
+                    href={resolve('/admin')}
+                    class="nav-icon-link"
+                    class:active={page.url.pathname.startsWith(resolve('/admin'))}
+                    onclick={closeMenu}
+                >
+                    <ShieldCheck size={21} strokeWidth={1.7} />
+                    <span>Administrationspanel</span>
+                </a>
+            {:else}
             <a
                 href={resolve('/landing')}
                 class="nav-icon-link how-link"
@@ -460,6 +489,7 @@
                 >
                     {m.nav_jobs_services()}
                 </a>
+            {/if}
             {/if}
         </div>
 
@@ -663,6 +693,25 @@
                 {m.nav_start()}
             </a>
 
+            {#if isAdmin}
+                <a
+                    href={resolve('/admin')}
+                    onclick={closeMenu}
+                    class="mobile-link"
+                >
+                    <ShieldCheck size={19} />
+                    Administrationspanel
+                </a>
+
+                <button
+                    type="button"
+                    onclick={handleLogout}
+                    class="mobile-logout"
+                >
+                    <LogOut size={19} />
+                    {m.nav_logout()}
+                </button>
+            {:else}
             <a
                 href={resolve('/jobs')}
                 onclick={closeMenu}
@@ -757,6 +806,7 @@
                     {m.nav_register()}
                     <ArrowUpRight size={19} />
                 </a>
+            {/if}
             {/if}
         </div>
     {/if}
