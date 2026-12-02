@@ -16,6 +16,12 @@ def get_db():
             password=current_app.config["DB_PASSWORD"],
             database=current_app.config["DB_NAME"],
             autocommit=False,
+            # Every connection works in UTC: NOW() / CURRENT_TIMESTAMP
+            # (also inside triggers and procedures) save UTC, and Flask
+            # sends datetimes with "GMT" - which is then actually true.
+            # The browser converts to local time itself, incl. summer/winter
+            # time. Never "fix" the hour in the frontend.
+            time_zone="+00:00",
         )
     return g.db
 
