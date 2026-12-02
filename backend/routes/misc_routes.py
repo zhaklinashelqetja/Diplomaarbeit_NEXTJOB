@@ -91,6 +91,12 @@ def thread(partner_id):
     uid = g.user["user_id"]
     execute("UPDATE messages SET is_read=TRUE "
             "WHERE sender_id=%s AND receiver_id=%s", (partner_id, uid))
+    # Opening the chat = the messages are read, so the 'message'
+    # notifications from THIS partner are read too. Other notifications
+    # (offers, reviews, other chats) stay as they are; nothing is deleted.
+    execute("UPDATE notifications SET is_read=TRUE "
+            "WHERE user_id=%s AND type='message' AND sender_id=%s "
+            "AND is_read=FALSE", (uid, partner_id))
     return jsonify(localize_rows(fetch_all(
         "SELECT message_id, sender_id, content, content_translations, problem_id, sent_at "
         "FROM messages WHERE (sender_id=%s AND receiver_id=%s) "
@@ -117,10 +123,12 @@ def send_message(partner_id):
     sender_name = g.user["first_name"]
     execute(
         "INSERT INTO notifications "
-        "(user_id, type, message, message_translations) "
-        "VALUES (%s,'message',%s,JSON_OBJECT('de',%s,'sq',%s,'en',%s))",
+        "(user_id, type, message_id, sender_id, message, message_translations) "
+        "VALUES (%s,'message',%s,%s,%s,JSON_OBJECT('de',%s,'sq',%s,'en',%s))",
         (
             partner_id,
+            msg_id,
+            g.user["user_id"],
             f"New message from {sender_name}",
             f"Neue Nachricht von {sender_name}",
             f"Mesazh i ri nga {sender_name}",
@@ -135,13 +143,26 @@ def send_message(partner_id):
 @bp.get("/notifications")
 @login_required
 def notifications():
+    """Newest 50 notifications. For chat messages and new followers they
+    also say WHO caused them (sender_*), and chat_url says where the
+    frontend should go on click (/chat/<sender_id> = the chat page)."""
     unread_only = request.args.get("unread") == "1"
-    sql = ("SELECT notification_id, type, message, message_translations, is_read, created_at "
-           "FROM notifications WHERE user_id=%s")
+    sql = ("SELECT n.notification_id, n.type, n.message, n.message_translations, "
+           "       n.is_read, n.created_at, n.message_id, n.sender_id, "
+           "       s.first_name AS sender_first_name, "
+           "       s.last_name  AS sender_last_name, "
+           "       s.avatar_path AS sender_avatar_path "
+           "FROM notifications n "
+           "LEFT JOIN users s ON s.user_id = n.sender_id "
+           "WHERE n.user_id=%s")
     if unread_only:
-        sql += " AND is_read=FALSE"
-    sql += " ORDER BY created_at DESC LIMIT 50"
-    return jsonify(localize_rows(fetch_all(sql, (g.user["user_id"],)), ("message",)))
+        sql += " AND n.is_read=FALSE"
+    sql += " ORDER BY n.created_at DESC, n.notification_id DESC LIMIT 50"
+    rows = localize_rows(fetch_all(sql, (g.user["user_id"],)), ("message",))
+    for r in rows:
+        r["chat_url"] = (f"/chat/{r['sender_id']}"
+                         if r["type"] == "message" and r["sender_id"] else None)
+    return jsonify(rows)
 
 
 @bp.put("/notifications/read")
