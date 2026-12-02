@@ -339,7 +339,15 @@
                 <!-- Partner header -->
                 <div class="flex items-center gap-4 border-b border-[#2A2E38]/10 bg-white px-5 py-6 sm:gap-5 sm:px-8">
                     <div class="flex h-14 w-14 shrink-0 items-center justify-center bg-[#A8B79E]/35 text-xl font-semibold sm:h-16 sm:w-16">
-                        {partner?.first_name?.charAt(0) || '?'}
+                        {#if partner?.avatar_path}
+                            <img
+                                src={new URL(partner.avatar_path, API_URL).href}
+                                alt={partner?.first_name || ''}
+                                class="h-full w-full object-cover"
+                            />
+                        {:else}
+                            {partner?.first_name?.charAt(0) || '?'}{partner?.last_name?.charAt(0) || ''}
+                        {/if}
                     </div>
 
                     <div class="min-w-0 flex-1">
