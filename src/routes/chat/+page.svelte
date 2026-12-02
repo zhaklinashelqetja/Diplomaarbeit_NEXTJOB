@@ -39,6 +39,30 @@
             }
 
             conversations = data;
+
+            await Promise.allSettled(data.map(async conversation => {
+                const profileResponse = await fetch(
+                    `${API_URL}/api/users/${conversation.partner_id}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
+                    }
+                );
+
+                if (!profileResponse.ok) return;
+
+                const profile = await profileResponse.json();
+
+                conversations = conversations.map(item =>
+                    item.partner_id === conversation.partner_id
+                        ? {
+                            ...item,
+                            partner_avatar_path: profile.avatar_path
+                        }
+                        : item
+                );
+            }));
         } catch {
             error = 'chat_server_error';
         } finally {
@@ -194,7 +218,21 @@
 
                             <!-- Avatar -->
                             <div class="flex h-14 w-14 shrink-0 items-center justify-center bg-[#A8B79E]/35 text-xl font-semibold text-[#2A2E38] sm:h-16 sm:w-16">
-                                {conversation.partner.charAt(0)}
+                                {#if conversation.partner_avatar_path}
+                                    <img
+                                        src={new URL(conversation.partner_avatar_path, API_URL).href}
+                                        alt={conversation.partner}
+                                        class="h-full w-full object-cover"
+                                    />
+                                {:else}
+                                    {(conversation.partner || '?')
+                                        .trim()
+                                        .split(/\s+/)
+                                        .slice(0, 2)
+                                        .map(name => name.charAt(0))
+                                        .join('')
+                                        .toUpperCase()}
+                                {/if}
                             </div>
 
                             <!-- Conversation information -->
