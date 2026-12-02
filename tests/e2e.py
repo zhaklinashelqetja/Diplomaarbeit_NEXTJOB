@@ -165,6 +165,62 @@ s, b = call("POST", "/api/analysis/preview", tg, json={"text": "Very fast and fr
 s, b = call("POST", "/api/analysis/run", admin); check("analysis run", s == 200 and b["analyzed"] >= 100, b)
 s, b = call("GET", "/api/analysis/workers/2"); check("analysis worker", s == 200 and "strengths" in b)
 
+# --- timestamps are UTC (API says "GMT" -> must really be GMT)
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+gid = call("GET", "/api/auth/me", tg)[1]["user_id"]
+call("PUT", "/api/notifications/read", tn, json={})
+s, b = call("POST", f"/api/messages/{my_id}", tg, json={"content": "Ora?"}); check("send msg 2", s == 201); mid = b["message_id"]
+s, b = call("GET", "/api/notifications?unread=1", tn); n_msg = b[0]
+age = abs((datetime.now(timezone.utc) - parsedate_to_datetime(n_msg["created_at"])).total_seconds())
+check("created_at is real UTC", age < 120, (n_msg["created_at"], age))
+
+# --- notifications linked to messages
+check("notif has message link", n_msg["type"] == "message" and n_msg["message_id"] == mid and n_msg["sender_id"] == gid and n_msg["chat_url"] == f"/chat/{gid}" and n_msg["sender_first_name"] == "Test", n_msg)
+s, b = call("POST", f"/api/users/{my_id}/follow", tg); check("follow", s == 201 and b["followers_count"] == 1, b)
+s, b = call("GET", f"/api/messages/{gid}", tn); check("open chat", s == 200)
+s, b = call("GET", "/api/notifications?unread=1", tn)
+check("opening chat reads only its message notifs", [n["type"] for n in b] == ["follow"] and b[0]["sender_id"] == gid and b[0]["chat_url"] is None, b)
+s, b = call("GET", "/api/notifications", tn); check("read notifs are kept", any(n["notification_id"] == n_msg["notification_id"] and n["is_read"] for n in b))
+
+# --- follow / unfollow
+s, b = call("POST", f"/api/users/{my_id}/follow", tg); check("follow twice = 200", s == 200 and b["followers_count"] == 1, b)
+s, b = call("POST", f"/api/users/{gid}/follow", tg); check("follow self 400", s == 400)
+s, b = call("POST", "/api/users/99999/follow", tg); check("follow unknown 404", s == 404)
+s, b = call("GET", f"/api/users/{my_id}", tg); check("profile is_following", b["is_following"] is True and b["followers_count"] == 1, b)
+s, b = call("GET", f"/api/users/{my_id}"); check("profile anon is_following null", b["is_following"] is None)
+s, b = call("GET", "/api/auth/me", tn); check("me followers list", b["followers_count"] == 1 and b["followers"][0]["id"] == gid and "email" not in b["followers"][0], b.get("followers"))
+s, b = call("GET", "/api/auth/me", tg); check("me following list", b["following_count"] == 1 and b["following"][0]["user_id"] == my_id)
+s, b = call("GET", f"/api/users/{my_id}/followers", tg); check("followers endpoint", s == 200 and len(b) == 1)
+s, b = call("DELETE", f"/api/users/{my_id}/follow", tg); check("unfollow", s == 200 and b["followers_count"] == 0, b)
+
+# --- user search
+s, b = call("GET", "/api/users?q=test", tg); check("search needs login", call("GET", "/api/users?q=test")[0] == 401)
+check("search finds both account types", s == 200 and {u["account_type"] for u in b["items"]} == {"jobgeber", "jobnehmer"} and b["total"] == 2, b)
+check("search public fields only", set(b["items"][0]) == {"user_id", "id", "first_name", "last_name", "account_type", "avatar_path", "neighborhood"}, b["items"][0])
+s, b = call("GET", "/api/users?q=Nehmer%20Test", tg); check("search full name reversed", b["total"] == 1 and b["items"][0]["user_id"] == my_id, b)
+s, b = call("GET", "/api/users?q=test&account_type=jobgeber&per_page=1", tg); check("search filter + pagination", b["total"] == 1 and b["pages"] == 1 and b["per_page"] == 1)
+s, b = call("GET", "/api/users?q=a", tg); check("search min 2 chars", s == 400)
+s, b = call("GET", "/api/users?q=%25%25", tg); check("search % is literal", s == 200 and b["total"] == 0)
+s, b = call("GET", "/api/users?q=admin", tg); check("search hides admins", all(u["user_id"] != 1 for u in b["items"]))
+
+# --- Ziel 24: plans / subscription / e-mail preferences
+s, b = call("GET", "/api/plans?lang=sq"); check("plans", s == 200 and [p["code"] for p in b] == ["basic", "premium"] and b[0]["name_localized"] == "Bazë", b)
+s, b = call("GET", "/api/users/me/subscription", tg); check("default basic", b["plan"]["code"] == "basic" and b["subscription"] is None)
+s, b = call("POST", "/api/users/me/subscription", tg, json={"plan": "premium"}); check("premium -> pending", s == 201 and b["pending"]["status"] == "pending" and b["plan"]["code"] == "basic", b); sid = b["pending"]["subscription_id"]
+s, b = call("POST", "/api/users/me/subscription", tg, json={"plan": "premium"}); check("no duplicate pending", s == 200 and b["pending"]["subscription_id"] == sid)
+s, b = call("PUT", f"/api/admin/subscriptions/{sid}/activate", tg); check("activate admin only", s == 403)
+s, b = call("PUT", f"/api/admin/subscriptions/{sid}/activate", admin, json={"payment_reference": "test"}); check("admin activates", s == 200)
+s, b = call("GET", "/api/users/me/subscription", tg); check("now premium", b["plan"]["code"] == "premium" and b["subscription"]["ends_at"] and b["pending"] is None, b)
+s, b = call("DELETE", "/api/users/me/subscription", tg); check("cancel keeps paid time", b["plan"]["code"] == "premium" and b["subscription"]["status"] == "canceled", b)
+s, b = call("GET", "/api/users/me/email-preferences", tg); check("prefs default", s == 200 and b["newsletter"] is False and b["notify_messages"] is True and "unsubscribe_token" not in b, b)
+s, b = call("PUT", "/api/users/me/email-preferences", tg, json={"newsletter": True, "notify_offers": False}); check("prefs update", b["newsletter"] is True and b["notify_offers"] is False and b["newsletter_changed_at"], b)
+s, b = call("PUT", "/api/users/me/email-preferences", tg, json={"newsletter": 1}); check("prefs only booleans", s == 400)
+s, b = call("GET", "/api/admin/newsletter/subscribers", admin); sub = [r for r in b if r["user_id"] == gid]; check("subscriber list", len(sub) == 1 and len(sub[0]["unsubscribe_token"]) == 64, b)
+s, b = call("POST", "/api/email/unsubscribe", json={"token": "x" * 64}); check("unsubscribe bad token", s == 404)
+s, b = call("POST", "/api/email/unsubscribe", json={"token": sub[0]["unsubscribe_token"]}); check("unsubscribe newsletter", s == 200 and b["unsubscribed"] == "newsletter")
+s, b = call("GET", "/api/users/me/email-preferences", tg); check("newsletter off, rest kept", b["newsletter"] is False and b["notify_messages"] is True)
+
 # --- misc errors
 s, b = call("GET", "/api/nope"); check("404 json", s == 404 and b["error"])
 s, b = call("POST", "/api/categories"); check("405 json", s == 405)

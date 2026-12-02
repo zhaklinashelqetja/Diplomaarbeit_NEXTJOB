@@ -166,12 +166,20 @@ const ENDPOINTS = [
   { g: "Auth", m: "POST", p: "/api/auth/reset-password", a: "public", s: "Set a new password", d: "All older tokens of this user stop working.", body: { token: "token-from-the-mail-link", password: "neuesPasswort1" } },
 
   // ---- Users
-  { g: "Users", m: "GET", p: "/api/users/{user_id}", a: "public", s: "Public profile", d: "No email or phone.", path: { user_id: 59 } },
+  { g: "Users", m: "GET", p: "/api/users", a: "login", s: "Search users by name", d: "Jobgeber and jobnehmer by first, last or full name. Active users only, no admins, no email/phone. Returns <code>{items, page, per_page, total, pages}</code>.",
+    query: [["q", "an", "min. 2 characters"], ["account_type", "", "jobgeber | jobnehmer"], ["page", "1", ""], ["per_page", "20", "max 50"]] },
+  { g: "Users", m: "GET", p: "/api/users/{user_id}", a: "public", s: "Public profile", d: "No email or phone. With <code>followers_count</code>, <code>following_count</code> and <code>is_following</code> (null when not logged in).", path: { user_id: 59 } },
   { g: "Users", m: "PUT", p: "/api/users/me", a: "login", s: "Edit my account", d: "Any of: first_name, last_name, phone, neighborhood_id.", body: { phone: "0691234567", neighborhood_id: 5 } },
   { g: "Users", m: "POST", p: "/api/users/me/avatar", a: "login", s: "Upload profile picture", d: "multipart field <code>avatar</code> (png/jpg/jpeg/webp, max 8 MB).", file: "avatar" },
   { g: "Users", m: "GET", p: "/api/users/me/saved-workers", a: "login", s: "My bookmarked workers", d: "With rating, price and response time." },
   { g: "Users", m: "POST", p: "/api/users/me/saved-workers/{worker_id}", a: "login", s: "Bookmark a worker", path: { worker_id: 2 } },
   { g: "Users", m: "DELETE", p: "/api/users/me/saved-workers/{worker_id}", a: "login", s: "Remove bookmark", path: { worker_id: 2 } },
+
+  // ---- Follow
+  { g: "Follow", m: "POST", p: "/api/users/{user_id}/follow", a: "login", s: "Follow a user", d: "201 new, 200 if you already follow. The other user gets a <code>follow</code> notification.", path: { user_id: 2 } },
+  { g: "Follow", m: "DELETE", p: "/api/users/{user_id}/follow", a: "login", s: "Unfollow", path: { user_id: 2 } },
+  { g: "Follow", m: "GET", p: "/api/users/{user_id}/followers", a: "login", s: "Who follows this user", path: { user_id: 2 }, query: [["page", "1", ""], ["per_page", "50", "max 100"]] },
+  { g: "Follow", m: "GET", p: "/api/users/{user_id}/following", a: "login", s: "Whom this user follows", path: { user_id: 2 }, query: [["page", "1", ""], ["per_page", "50", "max 100"]] },
 
   // ---- Workers
   { g: "Workers", m: "GET", p: "/api/workers", a: "public", s: "Find workers by price / time / quality",
@@ -211,10 +219,19 @@ const ENDPOINTS = [
 
   // ---- Messages & notifications
   { g: "Messages & notifications", m: "GET", p: "/api/messages/conversations", a: "login", s: "My chats", d: "One row per partner with the last message and unread count." },
-  { g: "Messages & notifications", m: "GET", p: "/api/messages/{partner_id}", a: "login", s: "Chat with one user", d: "Marks their messages to me as read.", path: { partner_id: 2 } },
+  { g: "Messages & notifications", m: "GET", p: "/api/messages/{partner_id}", a: "login", s: "Chat with one user", d: "Marks their messages to me as read, and the <code>message</code> notifications from them too.", path: { partner_id: 2 } },
   { g: "Messages & notifications", m: "POST", p: "/api/messages/{partner_id}", a: "login", s: "Send a message", d: "✉ Email must be confirmed first, otherwise 403 <code>email_unverified</code>.", path: { partner_id: 2 }, body: { content: "Përshëndetje, a jeni i lirë nesër?", problem_id: null } },
-  { g: "Messages & notifications", m: "GET", p: "/api/notifications", a: "login", s: "My notifications (last 50)", query: [["unread", "", "1 = only unread"]] },
+  { g: "Messages & notifications", m: "GET", p: "/api/notifications", a: "login", s: "My notifications (last 50)", d: "With <code>sender_id</code>, sender name/avatar, <code>message_id</code> and <code>chat_url</code> (= <code>/chat/&lt;sender_id&gt;</code> for message notifications). Times are UTC.", query: [["unread", "", "1 = only unread"]] },
   { g: "Messages & notifications", m: "PUT", p: "/api/notifications/read", a: "login", s: "Mark as read", d: "Without ids → all.", body: { ids: [] } },
+
+  // ---- Plans & e-mail (Ziel 24)
+  { g: "Plans & e-mail", m: "GET", p: "/api/plans", a: "public", s: "Basic and Premium", d: "Prices in Lek. <code>name_localized</code> follows <code>?lang=</code>." },
+  { g: "Plans & e-mail", m: "GET", p: "/api/users/me/subscription", a: "login", s: "My plan", d: "<code>{plan, subscription, pending}</code>. No active premium = basic." },
+  { g: "Plans & e-mail", m: "POST", p: "/api/users/me/subscription", a: "login", s: "Ask for premium / switch to basic", d: "premium → <code>pending</code> until paid (admin activates for now). basic = cancel. ✉ Email must be confirmed.", body: { plan: "premium" } },
+  { g: "Plans & e-mail", m: "DELETE", p: "/api/users/me/subscription", a: "login", s: "Cancel premium", d: "Paid time stays until <code>ends_at</code>.", danger: true },
+  { g: "Plans & e-mail", m: "GET", p: "/api/users/me/email-preferences", a: "login", s: "My e-mail settings", d: "Newsletter is off by default; notification mails are on." },
+  { g: "Plans & e-mail", m: "PUT", p: "/api/users/me/email-preferences", a: "login", s: "Change e-mail settings", d: "Only true/false values.", body: { newsletter: true, notify_offers: false } },
+  { g: "Plans & e-mail", m: "POST", p: "/api/email/unsubscribe", a: "public", s: "Unsubscribe from a mail link", d: "No login. <code>all: true</code> turns off every optional mail, otherwise only the newsletter.", body: { token: "token-from-the-mail-link", all: false } },
 
   // ---- Chatbot
   { g: "Chatbot", m: "POST", p: "/api/chat", a: "login", s: "Ask the Albanian assistant",
@@ -234,6 +251,9 @@ const ENDPOINTS = [
   { g: "Admin", m: "POST", p: "/api/admin/reviews/detect-fakes", a: "admin", s: "Run fake-review detection", d: "Flags duplicates, 3+ reviews from one customer for one worker, and review bursts. Returns all flagged reviews." },
   { g: "Admin", m: "PUT", p: "/api/admin/users/{user_id}/deactivate", a: "admin", s: "Block a user", path: { user_id: 99 }, danger: true },
   { g: "Admin", m: "PUT", p: "/api/admin/users/{user_id}/activate", a: "admin", s: "Unblock a user", path: { user_id: 99 } },
+  { g: "Admin", m: "GET", p: "/api/admin/subscriptions", a: "admin", s: "Subscriptions", query: [["status", "pending", "pending | active | canceled | expired"]] },
+  { g: "Admin", m: "PUT", p: "/api/admin/subscriptions/{subscription_id}/activate", a: "admin", s: "Activate a pending premium", d: "Until Paysera is connected the admin confirms the payment by hand.", path: { subscription_id: 1 }, body: { payment_reference: "cash 02.12." } },
+  { g: "Admin", m: "GET", p: "/api/admin/newsletter/subscribers", a: "admin", s: "Newsletter recipients", d: "Opted in, active, verified - with <code>unsubscribe_token</code> for the link in the mail." },
 ];
 
 // ------------------------------------------------------------------ state

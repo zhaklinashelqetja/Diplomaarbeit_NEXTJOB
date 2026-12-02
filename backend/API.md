@@ -16,6 +16,9 @@ request as `Authorization: Bearer <token>`.
 - Prices and budgets are in Lek.
 - A wrong `category_id` / `neighborhood_id`, a budget ≤ 0, an unknown
   `urgency` etc. are rejected by the database → `400 {"error": "Unknown …" / "Invalid …"}`.
+- **All times are UTC.** The API sends them like `"Sun, 29 Nov 2026 18:16:58 GMT"`;
+  `new Date(value)` in the browser shows the local time incl. summer/winter
+  time. Never add or subtract hours in the frontend.
 
 ## Fixed lists
 | Method | Endpoint | Returns |
@@ -28,7 +31,7 @@ request as `Authorization: Bearer <token>`.
 |---|---|---|---|
 | POST | `/auth/register` | first_name, last_name, email, password (min. 8), **account_type** (`jobgeber` \| `jobnehmer`), phone?, neighborhood_id? | 201 `{user_id, token, is_verified:false, account_type, is_worker}` — a jobnehmer gets an empty worker profile automatically; sends the confirmation mail |
 | POST | `/auth/login` | email, password | `{user_id, token, is_verified, account_type}` |
-| GET 🔒 | `/auth/me` | – | current user incl. `neighborhood_id`, `neighborhood`, `account_type`, `is_worker`, `is_verified`, `is_admin` |
+| GET 🔒 | `/auth/me` | – | current user incl. `neighborhood_id`, `neighborhood`, `account_type`, `is_worker`, `is_verified`, `is_admin`, `followers_count`, `following_count`, `followers[]`, `following[]` |
 | POST 🔒 | `/auth/verify/request` | – | resends the confirmation mail (429 within 60 s) |
 | POST | `/auth/verify` | token | `{verified:true}` |
 | POST | `/auth/forgot-password` | email | always `{sent:true}` |
@@ -37,11 +40,22 @@ request as `Authorization: Bearer <token>`.
 ## Users
 | Method | Endpoint | Body / Params | Returns |
 |---|---|---|---|
-| GET | `/users/<id>` | – | public profile (no email/phone) |
+| GET 🔒 | `/users?q=…` | q (min. 2 chars, first/last/full name), account_type?, page?, per_page? (max 50) | `{items:[{user_id, id, first_name, last_name, account_type, avatar_path, neighborhood}], page, per_page, total, pages}` — active users only, no admins, no email/phone |
+| GET | `/users/<id>` | – | public profile (no email/phone) + `followers_count`, `following_count`, `is_following` (null when not logged in) |
 | PUT 🔒 | `/users/me` | first_name?, last_name?, phone?, neighborhood_id? | updated fields |
 | POST 🔒 | `/users/me/avatar` | multipart `avatar` | `{avatar_path}` |
 | GET 🔒 | `/users/me/saved-workers` | – | bookmarked workers with rating/price/speed |
 | POST / DELETE 🔒 | `/users/me/saved-workers/<id>` | – | 201 / 200 |
+
+## Follow
+Any active user can follow any other. Following sends the other user a `follow` notification.
+
+| Method | Endpoint | Body / Params | Returns |
+|---|---|---|---|
+| POST 🔒 | `/users/<id>/follow` | – | 201 new · 200 already following → `{following, followers_count, following_count}` · 400 yourself · 404 unknown |
+| DELETE 🔒 | `/users/<id>/follow` | – | `{unfollowed, followers_count, following_count}` |
+| GET 🔒 | `/users/<id>/followers` | page?, per_page? (max 100) | `[{user_id, id, first_name, last_name, account_type, avatar_path, neighborhood, followed_at}]` |
+| GET 🔒 | `/users/<id>/following` | page?, per_page? | same as above |
 
 ## Workers
 | Method | Endpoint | Body / Params | Returns |
@@ -86,10 +100,32 @@ A **problem card** (lists, feed, saved) = `problem_id, title, budget, urgency, s
 | Method | Endpoint | Body | Returns |
 |---|---|---|---|
 | GET 🔒 | `/messages/conversations` | – | one row per partner, last message, unread |
-| GET 🔒 | `/messages/<user_id>` | – | thread (marks incoming as read) |
+| GET 🔒 | `/messages/<user_id>` | – | thread; marks incoming messages **and** the `message` notifications from this user as read |
 | POST 🔒✉ | `/messages/<user_id>` | content, problem_id? | 201 `{message_id}` |
-| GET 🔒 | `/notifications` | ?unread=1 | last 50 |
+| GET 🔒 | `/notifications` | ?unread=1 | last 50: `notification_id, type, message, message_localized, is_read, created_at, message_id, sender_id, sender_first_name, sender_last_name, sender_avatar_path, chat_url` — `chat_url` = `/chat/<sender_id>` for `message` notifications, else null. Types: offer, job, message, review, job_match, system, follow |
 | PUT 🔒 | `/notifications/read` | ids? (none = all) | – |
+
+## Plans, subscription & e-mail (Ziel 24)
+No active premium = **basic**. Premium starts `pending` and becomes `active` after payment
+(until Paysera is connected: an admin activates it). Cancelling keeps premium until `ends_at`.
+
+| Method | Endpoint | Body | Returns |
+|---|---|---|---|
+| GET | `/plans` | – | `[{plan_id, code, name, name_localized, description, description_localized, price_lek, billing_period}]` |
+| GET 🔒 | `/users/me/subscription` | – | `{plan, subscription, pending}` — `subscription` = what gives premium now (null on basic), `pending` = waiting for payment |
+| POST 🔒✉ | `/users/me/subscription` | plan (`premium` \| `basic`) | premium → 201 pending (200 if one is already pending, 409 if already premium) · basic = cancel |
+| DELETE 🔒 | `/users/me/subscription` | – | cancel (pending dropped, active stays until `ends_at`) |
+| GET 🔒 | `/users/me/email-preferences` | – | `{newsletter, notify_messages, notify_offers, notify_jobs, notify_reviews, notify_follows, newsletter_changed_at, updated_at}` — newsletter is off by default |
+| PUT 🔒 | `/users/me/email-preferences` | any of the booleans above | the new preferences (400 if a value is not true/false) |
+| POST | `/email/unsubscribe` | token, all? | no login, token from the mail link · `all:false` = only newsletter, `all:true` = every optional mail |
+| GET 🛡 | `/admin/subscriptions` | ?status=pending\|active\|canceled\|expired | list with user + plan |
+| PUT 🛡 | `/admin/subscriptions/<id>/activate` | payment_reference? | pending → active for one billing period |
+| GET 🛡 | `/admin/newsletter/subscribers` | – | `[{user_id, email, first_name, last_name, unsubscribe_token}]` (opted in, active, verified) |
+
+**Sending mails** (backend, `subscriptions.py`): check `can_email(user_id, kind)` first
+(`kind` = `newsletter` or a notification type), and put `unsubscribe_url(token)` into every
+mail. The frontend page `/unsubscribe?token=…` must call `POST /email/unsubscribe`
+(never unsubscribe on GET — mail scanners open links by themselves).
 
 ## Chatbot
 | Method | Endpoint | Body | Returns |
