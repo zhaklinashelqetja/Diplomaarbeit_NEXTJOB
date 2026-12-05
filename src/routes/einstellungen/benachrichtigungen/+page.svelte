@@ -1,5 +1,15 @@
 <script>
     import { onMount } from 'svelte';
+    import { currentUser } from '$lib/auth.js';
+    import {
+        desktopEnabled,
+        notificationPermission,
+        loadDesktopSettings,
+        enableDesktopNotifications,
+        disableDesktopNotifications,
+        showDesktopNotification
+    } from '$lib/desktopNotifications.js';
+    import { Monitor, BellRing } from '@lucide/svelte';
     import { goto } from '$app/navigation';
     import { API_URL } from '$lib/api.js';
     import {
@@ -179,6 +189,62 @@
     onMount(() => {
         loadPreferences();
     });
+
+    let desktopFeedback = $state('');
+    let requestingPermission = $state(false);
+
+    $effect(() => {
+        const userId = $currentUser?.user_id;
+
+        if (userId) {
+            loadDesktopSettings(userId);
+        }
+    });
+
+    async function toggleDesktop() {
+        const userId = $currentUser?.user_id;
+
+        if (!userId || requestingPermission) return;
+
+        desktopFeedback = '';
+
+        if ($desktopEnabled) {
+            disableDesktopNotifications(userId);
+            desktopFeedback = 'Desktop-Benachrichtigungen deaktiviert.';
+            return;
+        }
+
+        requestingPermission = true;
+
+        try {
+            const enabled = await enableDesktopNotifications(userId);
+
+            desktopFeedback = enabled
+                ? 'Desktop-Benachrichtigungen aktiviert.'
+                : 'Bitte erlaube Benachrichtigungen in deinem Browser.';
+        } finally {
+            requestingPermission = false;
+        }
+    }
+
+    function testDesktop() {
+        const userId = $currentUser?.user_id;
+
+        if (!userId) return;
+
+        const shown = showDesktopNotification(
+            userId,
+            'NextJob',
+            'Deine Desktop-Benachrichtigungen funktionieren!',
+            'nextjob-test',
+            () => {}
+        );
+
+        desktopFeedback = shown
+            ? 'Testbenachrichtigung gesendet.'
+            : 'Benachrichtigung konnte nicht angezeigt werden.';
+    }
+
 </script>
 
 <svelte:head>
@@ -189,10 +255,82 @@
     <header>
         <h2>Benachrichtigungen</h2>
         <p>
-            Entscheide selbst, welche E-Mails du
+            Entscheide selbst, welche Benachrichtigungen du
             von NextJob erhalten möchtest.
         </p>
     </header>
+
+
+    <section class="desktop-section">
+        <h3 class="section-title">Desktop-Benachrichtigungen</h3>
+
+        <div class="preference-row">
+            <div class="preference-icon">
+                <Monitor size={21} strokeWidth={1.7} />
+            </div>
+
+            <div class="preference-text">
+                <h3 id="desktop-label">Systembenachrichtigungen</h3>
+                <p>
+                    Erhalte neue Chatbenachrichtigungen
+                    direkt auf deinem Gerät.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                role="switch"
+                aria-checked={$desktopEnabled}
+                aria-labelledby="desktop-label"
+                class="toggle"
+                class:enabled={$desktopEnabled}
+                disabled={
+                    requestingPermission ||
+                    !$currentUser?.user_id ||
+                    $notificationPermission === 'unsupported' ||
+                    $notificationPermission === 'denied'
+                }
+                onclick={toggleDesktop}
+            >
+                <span></span>
+            </button>
+        </div>
+
+        {#if $notificationPermission === 'unsupported'}
+            <p class="desktop-feedback">
+                Dein Browser unterstützt diese Funktion nicht.
+            </p>
+        {:else if $notificationPermission === 'denied'}
+            <p class="desktop-feedback">
+                Benachrichtigungen sind blockiert.
+                Bitte ändere die Berechtigung in deinen Browsereinstellungen.
+            </p>
+        {/if}
+
+        {#if $desktopEnabled}
+            <button
+                type="button"
+                class="test-button"
+                onclick={testDesktop}
+            >
+                <BellRing size={17} />
+                Testbenachrichtigung senden
+            </button>
+        {/if}
+
+        {#if desktopFeedback}
+            <p class="desktop-feedback" role="status">
+                {desktopFeedback}
+            </p>
+        {/if}
+
+        <p class="desktop-hint">
+            NextJob muss geöffnet bleiben, damit du neue
+            Desktop-Benachrichtigungen erhalten kannst.
+        </p>
+    </section>
+
+    <h3 class="section-title">E-Mail-Benachrichtigungen</h3>
 
     {#if loading}
         <p class="notice">Einstellungen werden geladen...</p>
@@ -433,4 +571,44 @@
             width: 100%;
         }
     }
+
+    .desktop-section {
+        margin-bottom: 30px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid #0002;
+    }
+
+    .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.7;
+        margin-bottom: 12px;
+    }
+
+    .test-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 12px 16px;
+        margin-top: 18px;
+        border: 1px solid var(--color-sage);
+        border-radius: 6px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .test-button:hover {
+        background: var(--color-sage);
+    }
+
+    .desktop-feedback,
+    .desktop-hint {
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 12px;
+        opacity: 0.75;
+    }
+
 </style>
