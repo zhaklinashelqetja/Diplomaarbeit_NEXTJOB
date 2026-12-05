@@ -5,10 +5,14 @@
 	import Footer from '$lib/components/Footer.svelte';
 	import { onMount } from 'svelte';
 	import { checkLogin } from '$lib/auth.js';
+	import { initPWA } from '$lib/pwa.js';
 
 	let { children } = $props();
 
 	onMount(() => {
+		// PWA-Installationsereignisse erfassen
+		const cleanupPWA = initPWA();
+
 		// Login-Status und Benutzerdaten laden
 		checkLogin();
 
@@ -21,6 +25,8 @@
 		}
 
 		registerServiceWorker();
+
+		return cleanupPWA;
 	});
 </script>
 
