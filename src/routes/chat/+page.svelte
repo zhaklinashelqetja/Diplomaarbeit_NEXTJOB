@@ -12,11 +12,40 @@
     let loading = $state(true);
     let error = $state('');
 
+    let active = false;
+    let refreshing = false;
+    const avatarCache = new Map();
+
     onMount(() => {
+        active = true;
+
         loadConversations();
+
+        function refresh() {
+            if (document.visibilityState === 'visible') {
+                loadConversations(true);
+            }
+        }
+
+        const timer = setInterval(refresh, 5000);
+
+        document.addEventListener('visibilitychange', refresh);
+        window.addEventListener('online', refresh);
+        window.addEventListener('messages-updated', refresh);
+
+        return () => {
+            active = false;
+            clearInterval(timer);
+
+            document.removeEventListener('visibilitychange', refresh);
+            window.removeEventListener('online', refresh);
+            window.removeEventListener('messages-updated', refresh);
+        };
     });
 
-    async function loadConversations() {
+    async function loadConversations(background = false) {
+        if (!active || refreshing) return;
+
         const token = localStorage.getItem('token');
 
         if (!token) {
@@ -24,49 +53,84 @@
             return;
         }
 
+        refreshing = true;
+
+        if (!background) {
+            loading = true;
+            error = '';
+        }
+
         try {
-            const response = await fetch(localizedUrl(`${API_URL}/api/messages/conversations`), {
-                headers: {
-                    Authorization: `Bearer ${token}`
+            const response = await fetch(
+                localizedUrl(`${API_URL}/api/messages/conversations`),
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    },
+                    cache: 'no-store'
                 }
-            });
+            );
 
             const data = await response.json();
 
-            if (!response.ok) {
-                error = data.error || 'chat_load_error';
+            if (!active) return;
+
+            if (!response.ok || !Array.isArray(data)) {
+                if (!background || conversations.length === 0) {
+                    error = data.error || 'chat_load_error';
+                }
                 return;
             }
 
-            conversations = data;
+            const updated = await Promise.all(data.map(async conversation => {
+                const id = conversation.partner_id;
+                const cached = avatarCache.get(id);
 
-            await Promise.allSettled(data.map(async conversation => {
-                const profileResponse = await fetch(
-                    `${API_URL}/api/users/${conversation.partner_id}`,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`
+                if (!cached || Date.now() - cached.time > 60000) {
+                    try {
+                        const profileResponse = await fetch(
+                            `${API_URL}/api/users/${id}`,
+                            {
+                                headers: {
+                                    Authorization: `Bearer ${token}`
+                                },
+                                cache: 'no-store'
+                            }
+                        );
+
+                        if (profileResponse.ok) {
+                            const profile = await profileResponse.json();
+
+                            avatarCache.set(id, {
+                                path: profile.avatar_path || null,
+                                time: Date.now()
+                            });
                         }
+                    } catch {
+                        // Profilbild ist optional.
                     }
-                );
+                }
 
-                if (!profileResponse.ok) return;
-
-                const profile = await profileResponse.json();
-
-                conversations = conversations.map(item =>
-                    item.partner_id === conversation.partner_id
-                        ? {
-                            ...item,
-                            partner_avatar_path: profile.avatar_path
-                        }
-                        : item
-                );
+                return {
+                    ...conversation,
+                    partner_avatar_path:
+                        avatarCache.get(id)?.path || null
+                };
             }));
+
+            if (active) {
+                conversations = updated;
+                error = '';
+            }
+
         } catch {
-            error = 'chat_server_error';
+            if (active && (!background || conversations.length === 0)) {
+                error = 'chat_server_error';
+            }
         } finally {
-            loading = false;
+            refreshing = false;
+
+            if (active) loading = false;
         }
     }
 
