@@ -5,13 +5,27 @@
     import { API_URL, localizedUrl } from '$lib/api.js';
     import {
         Crown, BriefcaseBusiness, Check,
-        RefreshCw, ShieldCheck, Clock
+        RefreshCw, ShieldCheck, Clock, X, AlertCircle
     } from '@lucide/svelte';
 
     let plans = $state([]);
     let membership = $state(null);
     let loading = $state(true);
     let error = $state('');
+
+    let confirmationDialog = $state(null);
+    let selectedPlan = $state(null);
+    let action = $state('upgrade');
+
+    function openConfirmation(type, plan = null) {
+        action = type;
+        selectedPlan = plan;
+        confirmationDialog?.showModal();
+    }
+
+    function closeConfirmation() {
+        confirmationDialog?.close();
+    }
 
     async function loadSubscription() {
         loading = true;
@@ -120,7 +134,17 @@
         {#if membership.pending}
             <div class="pending-notice">
                 <Clock size={20} />
-                Deine Premium-Anfrage wartet auf Aktivierung.
+                <div class="pending-content">
+                    <span>
+                        Deine Premium-Anfrage wartet auf Aktivierung.
+                    </span>
+                    <button
+                        class="text-button"
+                        onclick={() => openConfirmation('withdraw')}
+                    >
+                        Anfrage zurückziehen
+                    </button>
+                </div>
             </div>
         {/if}
 
@@ -171,7 +195,19 @@
                                 Aktivierung ausstehend
                             </span>
                         {:else}
-                            <button class="plan-button" disabled>
+                            <button
+                                class="plan-button"
+                                disabled={
+                                    Boolean(membership.pending) ||
+                                    membership.subscription?.status === 'canceled'
+                                }
+                                onclick={() => openConfirmation(
+                                    plan.code === 'premium'
+                                        ? 'upgrade'
+                                        : 'cancel',
+                                    plan
+                                )}
+                            >
                                 {plan.code === 'premium'
                                     ? 'Premium beantragen'
                                     : 'Zu Basic wechseln'}
@@ -186,6 +222,111 @@
             Die Buchungsfunktion wird in Kürze verfügbar sein.
         </p>
     {/if}
+    <dialog
+        bind:this={confirmationDialog}
+        class="confirmation-dialog"
+        aria-labelledby="confirmation-title"
+    >
+        <div class="dialog-header">
+            <div class="dialog-icon">
+                {#if action === 'upgrade'}
+                    <Crown size={26} />
+                {:else}
+                    <AlertCircle size={26} />
+                {/if}
+            </div>
+
+            <button
+                class="close-button"
+                onclick={closeConfirmation}
+                aria-label="Schließen"
+            >
+                <X size={22} />
+            </button>
+        </div>
+
+        <h2 id="confirmation-title">
+            {action === 'upgrade'
+                ? 'Premium beantragen'
+                : action === 'withdraw'
+                    ? 'Anfrage zurückziehen'
+                    : 'Abonnement kündigen'}
+        </h2>
+
+        {#if action === 'upgrade'}
+            <p>
+                Mit Premium erhältst du Zugang zu
+                zusätzlichen Funktionen von NextJob.
+            </p>
+
+            {#if selectedPlan}
+                <div class="order-summary">
+                    <span>Premium</span>
+                    <strong>
+                        {formatPrice(selectedPlan.price_lek)} ALL
+                    </strong>
+                    <small>
+                        {selectedPlan.billing_period === 'year'
+                            ? 'Pro Jahr'
+                            : 'Pro Monat'}
+                    </small>
+                </div>
+            {/if}
+
+            <p>
+                Dein Premium-Abonnement wird erst nach
+                erfolgreicher Zahlungsbestätigung aktiviert.
+            </p>
+
+        {:else if action === 'withdraw'}
+            <p>
+                Möchtest du deine ausstehende
+                Premium-Anfrage zurückziehen?
+            </p>
+
+        {:else}
+            <p>
+                Möchtest du dein Premium-Abonnement kündigen?
+                Dein bezahlter Zugang bleibt bis zum
+                Ende der Laufzeit bestehen.
+            </p>
+
+            {#if membership?.subscription?.ends_at}
+                <div class="order-summary">
+                    <span>Premium verfügbar bis</span>
+                    <strong>
+                        {formatDate(membership.subscription.ends_at)}
+                    </strong>
+                </div>
+            {/if}
+        {/if}
+
+        <div class="availability-notice">
+            <AlertCircle size={18} />
+            <span>
+                Diese Funktion wird in Kürze freigeschaltet.
+                Es wird noch keine Änderung vorgenommen.
+            </span>
+        </div>
+
+        <div class="dialog-actions">
+            <button
+                class="secondary-button"
+                onclick={closeConfirmation}
+                autofocus
+            >
+                Abbrechen
+            </button>
+
+            <button class="plan-button" disabled>
+                {action === 'upgrade'
+                    ? 'Weiter zur Zahlung'
+                    : action === 'withdraw'
+                        ? 'Anfrage zurückziehen'
+                        : 'Kündigung bestätigen'}
+            </button>
+        </div>
+    </dialog>
 </section>
 
 <style>
@@ -408,5 +549,119 @@
         grid-template-columns: repeat(
             auto-fit, minmax(min(240px, 100%), 1fr)
         );
+    }
+
+    .confirmation-dialog {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(460px, calc(100% - 32px));
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        padding: 30px;
+        border: 1px solid #0002;
+        border-radius: 12px;
+        background: var(--color-off-white);
+        color: var(--color-charcoal);
+        box-shadow: 0 20px 60px #0003;
+    }
+
+    .confirmation-dialog::backdrop {
+        background: #2a2e3870;
+        backdrop-filter: blur(4px);
+    }
+
+    .dialog-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 20px;
+    }
+
+    .dialog-icon {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: var(--color-sage);
+    }
+
+    .close-button {
+        padding: 6px;
+        cursor: pointer;
+    }
+
+    .confirmation-dialog p {
+        font-size: 14px;
+        line-height: 1.7;
+        margin-bottom: 16px;
+    }
+
+    .order-summary {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 20px;
+        margin: 20px 0;
+        border-radius: 8px;
+        background: var(--color-sage);
+    }
+
+    .order-summary strong {
+        font-size: 24px;
+    }
+
+    .availability-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px;
+        border: 1px solid #0002;
+        border-radius: 6px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .availability-notice :global(svg) {
+        flex-shrink: 0;
+    }
+
+    .dialog-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 24px;
+    }
+
+    .secondary-button {
+        padding: 14px;
+        border: 1px solid #0003;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .pending-content {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .text-button {
+        text-align: left;
+        text-decoration: underline;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    @media (max-width: 480px) {
+        .confirmation-dialog {
+            padding: 22px;
+        }
+
+        .dialog-actions {
+            grid-template-columns: 1fr;
+        }
     }
 </style>
