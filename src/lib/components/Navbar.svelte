@@ -1,6 +1,6 @@
 <script>
     import { goto } from '$app/navigation';
-    import { API_URL } from '$lib/api.js';
+    import { API_URL, localizedUrl } from '$lib/api.js';
     import { resolve } from '$app/paths';
     import { page } from '$app/state';
     import * as m from '$lib/paraglide/messages.js';
@@ -252,6 +252,154 @@
         return page.url.pathname === resolve(path);
     }
 
+
+    let liveUsers = $state([]);
+    let liveJobs = $state([]);
+    let liveLoading = $state(false);
+    let liveError = $state(false);
+
+    const normalizeSearch = (value) =>
+        String(value ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase()
+            .trim();
+
+    function userName(user) {
+        return [user.first_name, user.last_name]
+            .filter(Boolean).join(' ');
+    }
+
+    function avatarUrl(user) {
+        try {
+            return user.avatar_path
+                ? new URL(user.avatar_path, API_URL).href
+                : '';
+        } catch {
+            return '';
+        }
+    }
+
+    function resultUrl(term, type) {
+        const params = new URLSearchParams({
+            q: term,
+            type
+        });
+
+        return `${resolve('/suche')}?${params.toString()}`;
+    }
+
+    $effect(() => {
+        const term = searchQuery.trim();
+        const type = searchCategory;
+        const opened = searchOpen;
+        const loggedIn = $isLoggedIn;
+        const locale = selectedLocale;
+
+        liveUsers = [];
+        liveJobs = [];
+        liveError = false;
+        liveLoading = false;
+
+        if (!opened || term.length < 2 || isAdmin) return;
+
+        const controller = new AbortController();
+        liveLoading = true;
+
+        async function loadUsers() {
+            if (!loggedIn || type === 'jobs') return [];
+
+            const token = localStorage.getItem('token');
+            if (!token) return [];
+
+            const url = new URL('/api/users', API_URL);
+            url.searchParams.set('q', term);
+            url.searchParams.set('per_page', '5');
+
+            const response = await fetch(url, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                signal: controller.signal,
+                cache: 'no-store'
+            });
+
+            if (!response.ok) throw new Error('Users');
+
+            const data = await response.json();
+            return (data.items ?? []).slice(0, 5);
+        }
+
+        async function loadJobs() {
+            if (type === 'users') return [];
+
+            const response = await fetch(
+                localizedUrl(`${API_URL}/api/problems`),
+                { signal: controller.signal }
+            );
+
+            if (!response.ok) throw new Error('Jobs');
+
+            const data = await response.json();
+            const jobs = Array.isArray(data)
+                ? data : data.items ?? [];
+
+            return jobs.filter(job =>
+                normalizeSearch([
+                    job.title_localized ?? job.title,
+                    job.category_localized ?? job.category,
+                    job.neighborhood
+                ].join(' ')).includes(normalizeSearch(term))
+            ).slice(0, 5);
+        }
+
+        const timer = setTimeout(async () => {
+            const results = await Promise.allSettled([
+                loadUsers(),
+                loadJobs()
+            ]);
+
+            if (controller.signal.aborted) return;
+
+            liveUsers = results[0].status === 'fulfilled'
+                ? results[0].value : [];
+
+            liveJobs = results[1].status === 'fulfilled'
+                ? results[1].value : [];
+
+            liveError = results.some(
+                result => result.status === 'rejected'
+            );
+
+            liveLoading = false;
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    });
+
+    $effect(() => {
+        page.url.href;
+        searchOpen = false;
+    });
+
+    function closeSearchOutside(event) {
+        if (
+            event.target instanceof Element &&
+            !event.target.closest('.search-wrapper')
+        ) {
+            searchOpen = false;
+        }
+    }
+
+    function handleSearchKey(event) {
+        if (event.key === 'Escape') {
+            searchOpen = false;
+        }
+    }
+
     function submitSearch(event) {
         event.preventDefault();
 
@@ -283,6 +431,11 @@
 <svelte:head>
     <meta name="theme-color" content="#F5F1EE" />
 </svelte:head>
+
+<svelte:window
+    onclick={closeSearchOutside}
+    onkeydown={handleSearchKey}
+/>
 
 <nav class="nextjob-nav">
     <div class="nav-container">
@@ -321,6 +474,7 @@
                     type="search"
                     bind:value={searchQuery}
                     onfocus={() => (searchOpen = true)}
+                    oninput={() => (searchOpen = true)}
                     placeholder={m.search_jobs()}
                     aria-label={m.search_jobs()}
                 />
@@ -387,9 +541,111 @@
                         </button>
                     </div>
 
-                    <p class="search-help">
-                        {m.nav_search_help()}
-                    </p>
+
+                    <div class="live-results" aria-live="polite">
+                        {#if searchQuery.trim().length < 2}
+                            <p class="search-help">
+                                {m.public_profile_minimum_hint()}
+                            </p>
+                        {:else if liveLoading}
+                            <p class="search-help">
+                                {m.search_loading()}
+                            </p>
+                        {:else}
+                            {#if liveError}
+                                <p class="search-help">
+                                    {m.search_load_error()}
+                                </p>
+                            {/if}
+
+                            {#if !$isLoggedIn && searchCategory !== 'jobs'}
+                                <p class="search-help">
+                                    {m.public_profile_login_hint()}
+                                </p>
+                            {/if}
+
+                            {#if liveUsers.length > 0}
+                                <div class="live-heading">
+                                    {m.public_profile_people()}
+                                </div>
+
+                                {#each liveUsers as user}
+                                    <a
+                                        class="live-result"
+                                        href={resultUrl(userName(user), 'users')}
+                                        onclick={() => searchOpen = false}
+                                    >
+                                        <span class="live-avatar">
+                                            {#if avatarUrl(user)}
+                                                <img
+                                                    src={avatarUrl(user)}
+                                                    alt=""
+                                                />
+                                            {:else}
+                                                {(user.first_name || '?').charAt(0)}{(user.last_name || '').charAt(0)}
+                                            {/if}
+                                        </span>
+
+                                        <span class="live-result-text">
+                                            <strong>{userName(user)}</strong>
+                                            <small>
+                                                {user.account_type === 'jobgeber'
+                                                    ? m.public_profile_employer()
+                                                    : m.public_profile_worker()}
+                                            </small>
+                                        </span>
+
+                                        <ArrowUpRight size={15} />
+                                    </a>
+                                {/each}
+                            {/if}
+
+                            {#if liveJobs.length > 0}
+                                <div class="live-heading">
+                                    {m.search_jobs()}
+                                </div>
+
+                                {#each liveJobs as job}
+                                    <a
+                                        class="live-result"
+                                        href={resultUrl(job.title_localized ?? job.title, 'jobs')}
+                                        onclick={() => searchOpen = false}
+                                    >
+                                        <span class="live-avatar">
+                                            <BriefcaseBusiness size={19} />
+                                        </span>
+
+                                        <span class="live-result-text">
+                                            <strong>
+                                                {job.title_localized ?? job.title}
+                                            </strong>
+                                            <small>
+                                                {job.neighborhood || 'Shkodër'}
+                                            </small>
+                                        </span>
+
+                                        <ArrowUpRight size={15} />
+                                    </a>
+                                {/each}
+                            {/if}
+
+                            {#if !liveError && liveUsers.length === 0 && liveJobs.length === 0}
+                                <p class="search-help">
+                                    {m.search_empty_title()}
+                                </p>
+                            {/if}
+
+                            <a
+                                class="live-all-results"
+                                href={resultUrl(searchQuery.trim(), searchCategory)}
+                                onclick={() => searchOpen = false}
+                            >
+                                {m.search_button()}
+                                <ArrowUpRight size={16} />
+                            </a>
+                        {/if}
+                    </div>
+
                 </div>
             {/if}
         </div>
@@ -1663,4 +1919,112 @@
         outline: 2px solid var(--color-fresh);
         outline-offset: 2px;
     }
+
+    .live-results {
+        max-height: 55vh;
+        overflow-y: auto;
+        margin-top: 14px;
+        border-top: 1px solid #0002;
+    }
+
+    .live-heading {
+        padding: 14px 8px 8px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        opacity: 0.6;
+    }
+
+    .live-result {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 8px;
+        border-radius: 7px;
+        color: inherit;
+        text-decoration: none;
+        transition: background 0.2s;
+    }
+
+    .live-result:hover,
+    .live-result:focus-visible {
+        background: color-mix(
+            in srgb,
+            var(--color-sage) 35%,
+            transparent
+        );
+    }
+
+    .live-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 37px;
+        height: 37px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        background: var(--color-sage);
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .live-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .live-result-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .live-result-text strong {
+        font-size: 13px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .live-result-text small {
+        font-size: 11px;
+        opacity: 0.65;
+    }
+
+    .live-all-results {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        padding: 13px;
+        border-top: 1px solid #0002;
+        color: var(--color-charcoal);
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .live-all-results:hover {
+        color: var(--color-fresh);
+    }
+
+    .search-panel {
+        width: max(100%, 330px);
+    }
+
+    @media (max-width: 767px) {
+        .search-panel {
+            width: 100%;
+            min-width: 0;
+        }
+    }
+
 </style>
