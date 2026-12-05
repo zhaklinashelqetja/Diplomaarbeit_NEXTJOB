@@ -799,5 +799,11 @@
   "admin_chart_new_users": "{count} përdorues të rinj",
   "admin_chart_empty": "Ende nuk ka të dhëna për regjistrimet.",
   "admin_dashboard_api_error": "Gabim API: {status}",
-  "admin_dashboard_connection_failed": "Lidhja me serverin dështoi."
+  "admin_dashboard_connection_failed": "Lidhja me serverin dështoi.",
+  "public_profile_employer": "Punëdhënës",
+  "public_profile_worker": "Punëmarrës",
+  "public_profile_people": "Persona",
+  "public_profile_found_people": "Personat e gjetur",
+  "public_profile_login_hint": "Identifikohu për të kërkuar persona.",
+  "public_profile_minimum_hint": "Shkruaj të paktën dy shkronja."
 }

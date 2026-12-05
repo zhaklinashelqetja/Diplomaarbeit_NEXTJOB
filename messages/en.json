@@ -800,5 +800,11 @@
   "admin_chart_new_users": "{count} new users",
   "admin_chart_empty": "No registration data available yet.",
   "admin_dashboard_api_error": "API error: {status}",
-  "admin_dashboard_connection_failed": "Connection to the server failed."
+  "admin_dashboard_connection_failed": "Connection to the server failed.",
+  "public_profile_employer": "Employer",
+  "public_profile_worker": "Worker",
+  "public_profile_people": "People",
+  "public_profile_found_people": "People found",
+  "public_profile_login_hint": "Please log in to search for people.",
+  "public_profile_minimum_hint": "Enter at least two letters."
 }
