@@ -1,5 +1,9 @@
 <script>
     import { goto } from '$app/navigation';
+    import {
+        showDesktopNotification
+    } from '$lib/desktopNotifications.js';
+
     import { API_URL, localizedUrl } from '$lib/api.js';
     import { resolve } from '$app/paths';
     import { page } from '$app/state';
@@ -106,6 +110,9 @@
 
         if (!loggedIn || !userId || $currentUser?.is_admin) return;
 
+        let initialized = false;
+        let latestNotificationId = 0;
+
         async function refreshNotifications() {
             if (pending) return;
             pending = true;
@@ -130,6 +137,52 @@
 
                 if (active && Array.isArray(data)) {
                     unreadNotifications = data.length;
+
+                    const newestId = Math.max(
+                        latestNotificationId,
+                        ...data.map(item =>
+                            Number(item.notification_id) || 0
+                        )
+                    );
+
+                    if (initialized) {
+                        const newMessages = data.filter(item =>
+                            item.type === 'message' &&
+                            Number(item.notification_id) >
+                                latestNotificationId
+                        );
+
+                        for (const item of newMessages) {
+                            const chatPath = `/chat/${Number(item.sender_id)}`;
+
+                            if (
+                                page.url.pathname === chatPath &&
+                                document.visibilityState === 'visible' &&
+                                document.hasFocus()
+                            ) {
+                                continue;
+                            }
+
+                            showDesktopNotification(
+                                userId,
+                                'NextJob',
+                                item.message_localized ??
+                                    item.message ??
+                                    'Neue Nachricht',
+                                `nextjob-${item.notification_id}`,
+                                () => {
+                                    if (
+                                        $currentUser?.user_id === userId
+                                    ) {
+                                        goto(resolve(chatPath));
+                                    }
+                                }
+                            );
+                        }
+                    }
+
+                    latestNotificationId = newestId;
+                    initialized = true;
                 }
             } catch (error) {
                 console.error('Notification refresh failed:', error);
