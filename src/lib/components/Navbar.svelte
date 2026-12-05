@@ -10,7 +10,7 @@
     import {
         House, BriefcaseBusiness, MessageCircle, Bell,
         UserRound, Menu, X, ChevronDown, ArrowUpRight,
-        LogOut, Search, Info, ShieldCheck
+        LogOut, Search, Info, ShieldCheck, Settings
     } from '@lucide/svelte';
 
 
@@ -166,6 +166,30 @@
     let selectedLocale = $state(getLocale());
 
     let accountType = $derived($currentUser?.account_type);
+
+    let areaRoute = $derived(
+        accountType === 'jobnehmer'
+            ? '/jobnehmer/hauptseite'
+            : accountType === 'jobgeber'
+                ? null
+                : null
+    );
+
+    let profileRoute = $derived(
+        accountType === 'jobnehmer'
+            ? '/jobnehmer/profil'
+            : accountType === 'jobgeber'
+                ? null
+                : null
+    );
+
+    let settingsLabel = $derived(
+        selectedLocale === 'sq'
+            ? 'Cilësimet'
+            : selectedLocale === 'en'
+                ? 'Settings'
+                : 'Einstellungen'
+    );
 
     let isAdmin = $derived(
         $isLoggedIn &&
@@ -375,68 +399,68 @@
         <!-- Desktop Navigation -->
         <div class="desktop-navigation">
             {#if isAdmin}
-                <a
+                <a title={m.nav_start()} aria-label={m.nav_start()}
                     href={resolve('/')}
                     class="nav-icon-link"
                     class:active={isActive('/')}
                 >
                     <House size={21} strokeWidth={1.7} />
-                    <span>{m.nav_start()}</span>
+                    
                 </a>
 
-                <a
+                <a title="Administrationspanel" aria-label="Administrationspanel"
                     href={resolve('/admin')}
                     class="nav-icon-link"
                     class:active={page.url.pathname.startsWith(resolve('/admin'))}
                     onclick={closeMenu}
                 >
                     <ShieldCheck size={21} strokeWidth={1.7} />
-                    <span>Administrationspanel</span>
+                    
                 </a>
             {:else}
-            <a
+            <a title={m.nav_how_nextjob_works()} aria-label={m.nav_how_nextjob_works()}
                 href={resolve('/landing')}
                 class="nav-icon-link how-link"
                 class:active={isActive('/landing')}
                 onclick={closeMenu}
             >
                 <Info size={21} strokeWidth={1.7} />
-                <span>{m.nav_how_nextjob_works()}</span>
+                
             </a>
 
             {#if $isLoggedIn}
-                <a
+                <a title={m.nav_start()} aria-label={m.nav_start()}
                     href={resolve('/')}
                     class="nav-icon-link"
                     class:active={isActive('/')}
                     aria-current={isActive('/') ? 'page' : undefined}
                 >
                     <House size={21} strokeWidth={1.7} />
-                    <span>{m.nav_start()}</span>
+                    
                 </a>
 
-                <a
+                <a title={m.nav_jobs_short()} aria-label={m.nav_jobs_short()}
                     href={resolve('/jobs')}
                     class="nav-icon-link"
                     class:active={isActive('/jobs')}
                     aria-current={isActive('/jobs') ? 'page' : undefined}
                 >
                     <BriefcaseBusiness size={21} strokeWidth={1.7} />
-                    <span>{m.nav_jobs_short()}</span>
+                    
                 </a>
 
-                {#if accountType === 'jobnehmer'}
-                    <a
-                        href={resolve('/jobnehmer/hauptseite')}
+                {#if areaRoute && !$currentUser?.is_admin}
+                    <a title={m.nav_my_area()} aria-label={m.nav_my_area()}
+                        href={resolve(areaRoute)}
                         class="nav-icon-link"
-                        class:active={isActive('/jobnehmer/hauptseite')}
+                        class:active={isActive(areaRoute)}
                     >
                         <UserRound size={21} strokeWidth={1.7} />
-                        <span>{m.nav_my_area()}</span>
+                        
                     </a>
                 {/if}
 
-                <a
+                <a title={m.nav_messages()} aria-label={m.nav_messages()}
                     href={resolve('/chat')}
                     class="nav-icon-link"
                     class:active={isActive('/chat')}
@@ -451,10 +475,10 @@
                             </span>
                         {/if}
                     </span>
-                    <span>{m.nav_messages()}</span>
+                    
                 </a>
 
-                <a
+                <a title={m.nav_notifications()} aria-label={m.nav_notifications()}
                     href={resolve('/benachrichtigungen')}
                     class="nav-icon-link"
                     class:active={isActive('/benachrichtigungen')}
@@ -471,24 +495,24 @@
                         {/if}
                     </span>
 
-                    <span>{m.nav_notifications()}</span>
+                    
                 </a>
             {:else}
-                <a
+                <a title={m.nav_start()} aria-label={m.nav_start()}
                     href={resolve('/')}
-                    class="public-link"
+                    class="nav-icon-link"
                     class:active={isActive('/')}
                 >
-                    {m.nav_start()}
-                </a>
+<House size={21} strokeWidth={1.7} />
+</a>
 
-                <a
+                <a title={m.nav_jobs_services()} aria-label={m.nav_jobs_services()}
                     href={resolve('/jobs')}
-                    class="public-link"
+                    class="nav-icon-link"
                     class:active={isActive('/jobs')}
                 >
-                    {m.nav_jobs_services()}
-                </a>
+<BriefcaseBusiness size={21} strokeWidth={1.7} />
+</a>
             {/if}
             {/if}
         </div>
@@ -565,14 +589,25 @@
                                 </p>
                             </div>
 
-                            {#if accountType === 'jobnehmer'}
+                            {#if profileRoute && !$currentUser?.is_admin}
                                 <a
-                                    href={resolve('/jobnehmer/profil')}
+                                    href={resolve(profileRoute)}
                                     onclick={closeMenu}
                                     class="dropdown-link"
                                 >
                                     <UserRound size={17} />
                                     {m.nav_my_profile()}
+                                </a>
+                            {/if}
+
+                            {#if !$currentUser?.is_admin}
+                                <a
+                                    href={resolve('/einstellungen')}
+                                    onclick={closeMenu}
+                                    class="dropdown-link"
+                                >
+                                    <Settings size={17} />
+                                    {settingsLabel}
                                 </a>
                             {/if}
 
@@ -731,9 +766,9 @@
             </a>
 
             {#if $isLoggedIn}
-                {#if accountType === 'jobnehmer'}
+                {#if areaRoute && !$currentUser?.is_admin}
                     <a
-                        href={resolve('/jobnehmer/hauptseite')}
+                        href={resolve(areaRoute)}
                         onclick={closeMenu}
                         class="mobile-link"
                     >
@@ -779,6 +814,28 @@
 
                     {m.nav_notifications()}
                 </a>
+
+                {#if profileRoute && !$currentUser?.is_admin}
+                    <a
+                        href={resolve(profileRoute)}
+                        onclick={closeMenu}
+                        class="mobile-link"
+                    >
+                        <UserRound size={19} />
+                        {m.nav_my_profile()}
+                    </a>
+                {/if}
+
+                {#if !$currentUser?.is_admin}
+                    <a
+                        href={resolve('/einstellungen')}
+                        onclick={closeMenu}
+                        class="mobile-link"
+                    >
+                        <Settings size={19} />
+                        {settingsLabel}
+                    </a>
+                {/if}
 
                 <button
                     type="button"
@@ -1584,5 +1641,26 @@
         font-size: 10px;
         font-weight: 700;
         border: 2px solid var(--color-off-white);
+    }
+
+    .desktop-navigation .nav-icon-link {
+        min-width: 40px;
+        min-height: 44px;
+        padding: 10px 8px;
+        gap: 0;
+        border-radius: 6px;
+    }
+
+    .desktop-navigation .nav-icon-link:hover {
+        background: color-mix(
+            in srgb,
+            var(--color-sage) 25%,
+            transparent
+        );
+    }
+
+    .desktop-navigation .nav-icon-link:focus-visible {
+        outline: 2px solid var(--color-fresh);
+        outline-offset: 2px;
     }
 </style>
