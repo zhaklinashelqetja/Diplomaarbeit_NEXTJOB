@@ -387,8 +387,21 @@
                         {#each messages as message (message.message_id)}
                             <div
                                 class:flex-row-reverse={message.sender_id === currentUserId}
-                                class="flex"
+                                class="flex items-end gap-3"
                             >
+                                {#if message.sender_id !== currentUserId}
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#A8B79E]/35 text-xs font-semibold">
+                                        {#if partner?.avatar_path}
+                                            <img
+                                                src={new URL(partner.avatar_path, API_URL).href}
+                                                alt={partner?.first_name || ''}
+                                                class="h-full w-full object-cover"
+                                            />
+                                        {:else}
+                                            {partner?.first_name?.charAt(0) || '?'}{partner?.last_name?.charAt(0) || ''}
+                                        {/if}
+                                    </div>
+                                {/if}
                                 <div
                                     class={`max-w-[85%] border px-5 py-4 sm:max-w-[65%] ${
                                         message.sender_id === currentUserId
