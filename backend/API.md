@@ -36,6 +36,7 @@ request as `Authorization: Bearer <token>`.
 | POST | `/auth/verify` | token | `{verified:true}` |
 | POST | `/auth/forgot-password` | email | always `{sent:true}` |
 | POST | `/auth/reset-password` | token, password | new `{user_id, token}`; older tokens stop working |
+| PUT 🔒 | `/auth/change-password` | current_password, new_password (min. 8, not the same as now) | `{changed:true, token}` + new cookie — **store the new token**: the old one and every other session are logged out, open reset links stop working · 403 `{code:"wrong_password"}` |
 
 ## Users
 | Method | Endpoint | Body / Params | Returns |
@@ -44,6 +45,7 @@ request as `Authorization: Bearer <token>`.
 | GET | `/users/<id>` | – | public profile (no email/phone) + `followers_count`, `following_count`, `is_following` (null when not logged in) |
 | PUT 🔒 | `/users/me` | first_name?, last_name?, phone?, neighborhood_id? | updated fields |
 | POST 🔒 | `/users/me/avatar` | multipart `avatar` | `{avatar_path}` |
+| DELETE 🔒 | `/users/me` | password | `{deleted:true}`, cookie cleared — **deletes the account for good** with everything that belongs to it (own jobs + photos, offers, reviews written and received, messages on both sides, follows, bookmarks, subscriptions, settings). Jobs the user was doing as a worker go back to `open` and the customer gets a notification. 403 `{code:"wrong_password"}` · 403 `{code:"admin_account"}` for admins |
 | GET 🔒 | `/users/me/saved-workers` | – | bookmarked workers with rating/price/speed |
 | POST / DELETE 🔒 | `/users/me/saved-workers/<id>` | – | 201 / 200 |
 
@@ -108,6 +110,7 @@ A **problem card** (lists, feed, saved) = `problem_id, title, budget, urgency, s
 ## Plans, subscription & e-mail (Ziel 24)
 No active premium = **basic**. Premium starts `pending` and becomes `active` after payment
 (until Paysera is connected: an admin activates it). Cancelling keeps premium until `ends_at`.
+A request that is canceled while still `pending` was never paid and never counts as premium.
 
 | Method | Endpoint | Body | Returns |
 |---|---|---|---|
@@ -121,6 +124,10 @@ No active premium = **basic**. Premium starts `pending` and becomes `active` aft
 | GET 🛡 | `/admin/subscriptions` | ?status=pending\|active\|canceled\|expired | list with user + plan |
 | PUT 🛡 | `/admin/subscriptions/<id>/activate` | payment_reference? | pending → active for one billing period |
 | GET 🛡 | `/admin/newsletter/subscribers` | – | `[{user_id, email, first_name, last_name, unsubscribe_token}]` (opted in, active, verified) |
+
+**Mails sent today:** only the confirmation mail and the password-reset mail. They are
+transactional, so they are always sent and ignore these settings. No newsletter or
+notification mail is sent yet.
 
 **Sending mails** (backend, `subscriptions.py`): check `can_email(user_id, kind)` first
 (`kind` = `newsletter` or a notification type), and put `unsubscribe_url(token)` into every

@@ -239,6 +239,61 @@ s, b = call("GET", "/api/admin/newsletter/subscribers", admin); sub = [r for r i
 s, b = call("POST", "/api/email/unsubscribe", json={"token": "x" * 64}); check("unsubscribe bad token", s == 404)
 s, b = call("POST", "/api/email/unsubscribe", json={"token": sub[0]["unsubscribe_token"]}); check("unsubscribe newsletter", s == 200 and b["unsubscribed"] == "newsletter")
 s, b = call("GET", "/api/users/me/email-preferences", tg); check("newsletter off, rest kept", b["newsletter"] is False and b["notify_messages"] is True)
+# a premium request canceled before payment must not count as premium
+s, b = call("POST", "/api/users/me/subscription", tn, json={"plan": "premium"}); check("tn premium -> pending", s == 201 and b["pending"] is not None, b)
+s, b = call("DELETE", "/api/users/me/subscription", tn); check("canceled pending is NOT premium", b["plan"]["code"] == "basic" and b["subscription"] is None and b["pending"] is None, b)
+s, b = call("POST", "/api/users/me/subscription", tn, json={"plan": "premium"}); check("can ask for premium again", s == 201, b)
+s, b = call("DELETE", "/api/users/me/subscription", tn); check("cancel again -> basic", b["plan"]["code"] == "basic")
+
+# --- change password (tn has 12345678)
+s, b = call("POST", "/api/auth/forgot-password", json={"email": "t.nehmer@example.com"}); time.sleep(0.5)
+log = open("/tmp/gu.log", encoding="utf-8").read()
+m = re.search(r"reset-password\?token=([\w\-]+)", log[log.rfind("mail to t.nehmer@example.com"):]); rt = m.group(1) if m else None
+check("reset link in mail", rt is not None)
+s, b = call("PUT", "/api/auth/change-password", json={"current_password": "12345678", "new_password": "neuesPasswort1"}); check("change pw needs login", s == 401)
+s, b = call("PUT", "/api/auth/change-password", tn, json={"new_password": "neuesPasswort1"}); check("change pw both fields", s == 400)
+s, b = call("PUT", "/api/auth/change-password", tn, json={"current_password": "12345678", "new_password": "kurz"}); check("change pw min 8", s == 400)
+s, b = call("PUT", "/api/auth/change-password", tn, json={"current_password": "falsch123", "new_password": "neuesPasswort1"}); check("change pw wrong current 403", s == 403 and b["code"] == "wrong_password", b)
+s, b = call("PUT", "/api/auth/change-password", tn, json={"current_password": "12345678", "new_password": "12345678"}); check("change pw must differ", s == 400)
+r = requests.put(B + "/api/auth/change-password", headers={"Authorization": f"Bearer {tn}"}, json={"current_password": "12345678", "new_password": "neuesPasswort1"}, timeout=20)
+check("change pw ok + new cookie", r.status_code == 200 and r.json()["changed"] is True and f"token={r.json()['token']}" in r.headers.get("Set-Cookie", ""), r.text)
+tn_new = r.json()["token"]
+s, b = call("GET", "/api/auth/me", tn); check("other sessions logged out", s == 401)
+s, b = call("GET", "/api/auth/me", tn_new); check("new token works", s == 200 and b["user_id"] == my_id)
+s, b = call("POST", "/api/auth/login", json={"email": "t.nehmer@example.com", "password": "12345678"}); check("old pw rejected", s == 401)
+s, b = call("POST", "/api/auth/login", json={"email": "t.nehmer@example.com", "password": "neuesPasswort1"}); check("login with new pw", s == 200)
+s, b = call("POST", "/api/auth/reset-password", json={"token": rt, "password": "nochEinPasswort1"}); check("open reset link burned", s == 400, b)
+
+# --- delete my account (hard delete) - only users created right here
+reg = lambda first, last, email, kind: call("POST", "/api/auth/register", json={"first_name": first, "last_name": last, "email": email, "password": "12345678", "account_type": kind})[1]
+b = reg("Del", "Kunde", "d.kunde@example.com", "jobgeber"); dk, dk_id = b["token"], b["user_id"]
+b = reg("Del", "Worker", "d.worker@example.com", "jobnehmer"); dw, dw_id = b["token"], b["user_id"]
+for email in ("d.kunde@example.com", "d.worker@example.com"):
+    s, b = call("POST", "/api/auth/verify", json={"token": link_token(email)}); check("verify " + email, s == 200)
+s, b = call("POST", "/api/problems", dk, json={"category_id": 1, "neighborhood_id": 5, "title": "Del test", "description": "x", "contact_phone": "069"}); dpid = b["problem_id"]
+s, b = call("POST", f"/api/problems/{dpid}/photos", dk, files=[("photos", ("a.png", png, "image/png"))]); dphoto = b["photos"][0]
+s, b = call("POST", f"/api/problems/{dpid}/offers", dw, json={"price": 1500}); doid = b["offer_id"]
+s, b = call("PUT", f"/api/offers/{doid}/accept", dk); check("delete setup: job assigned", s == 200)
+s, b = call("POST", "/api/users/me/avatar", dw, files={"avatar": ("me.png", png, "image/png")}); davatar = b["avatar_path"]
+s, b = call("POST", f"/api/messages/{dk_id}", dw, json={"content": "Vij nesër"}); check("delete setup: message", s == 201)
+check("uploads there before delete", call("GET", davatar)[0] == 200 and call("GET", dphoto)[0] == 200)
+s, b = call("DELETE", "/api/users/me", json={"password": "12345678"}); check("delete needs login", s == 401)
+s, b = call("DELETE", "/api/users/me", dw, json={"password": "falsch123"}); check("delete wrong pw 403", s == 403 and b["code"] == "wrong_password", b)
+s, b = call("DELETE", "/api/users/me", dw); check("delete without pw 403", s == 403)
+s, b = call("DELETE", "/api/users/me", admin, json={"password": "test1234"}); check("admin cannot delete himself", s == 403 and b["code"] == "admin_account", b)
+r = requests.delete(B + "/api/users/me", headers={"Authorization": f"Bearer {dw}"}, json={"password": "12345678"}, timeout=20)
+check("delete worker + cookie cleared", r.status_code == 200 and r.json()["deleted"] is True and "token=;" in r.headers.get("Set-Cookie", ""), r.text)
+s, b = call("GET", "/api/auth/me", dw); check("deleted user's token 401", s == 401)
+s, b = call("POST", "/api/auth/login", json={"email": "d.worker@example.com", "password": "12345678"}); check("deleted user cannot log in", s == 401)
+s, b = call("GET", f"/api/users/{dw_id}"); check("deleted profile 404", s == 404)
+s, b = call("GET", f"/api/problems/{dpid}", dk); check("his job is open again", b["status"] == "open" and b["assigned_worker_id"] is None, b)
+s, b = call("GET", "/api/notifications?lang=de", dk); check("customer is told", any("wieder offen" in (n.get("message_localized") or "") for n in b), b[:2])
+s, b = call("GET", "/api/messages/conversations", dk); check("chat with deleted user gone", all(c["partner_id"] != dw_id for c in b), b)
+check("avatar file removed", call("GET", davatar)[0] == 404)
+r = requests.delete(B + "/api/users/me", headers={"Authorization": f"Bearer {dk}"}, json={"password": "12345678"}, timeout=20); check("delete customer", r.status_code == 200)
+s, b = call("GET", f"/api/problems/{dpid}"); check("customer's jobs deleted", s == 404)
+check("problem photo removed", call("GET", dphoto)[0] == 404)
+b = reg("Del", "Worker", "d.worker@example.com", "jobnehmer"); check("email can be used again", "token" in b, b)
 
 # --- misc errors
 s, b = call("GET", "/api/nope"); check("404 json", s == 404 and b["error"])

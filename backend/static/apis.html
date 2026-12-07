@@ -164,6 +164,7 @@ const ENDPOINTS = [
   { g: "Auth", m: "POST", p: "/api/auth/verify", a: "public", s: "Confirm email with the link token", body: { token: "token-from-the-mail-link" } },
   { g: "Auth", m: "POST", p: "/api/auth/forgot-password", a: "public", s: "Send reset link", d: "Always answers <code>{sent: true}</code>, so nobody can test which emails exist.", body: { email: "zamir_coba@example.com" } },
   { g: "Auth", m: "POST", p: "/api/auth/reset-password", a: "public", s: "Set a new password", d: "All older tokens of this user stop working.", body: { token: "token-from-the-mail-link", password: "neuesPasswort1" } },
+  { g: "Auth", m: "PUT", p: "/api/auth/change-password", a: "login", s: "Change my password", d: "Checks <code>current_password</code> (wrong → 403 <code>wrong_password</code>). Every other session is logged out; the answer has the new <code>token</code> (this page switches to it).", body: { current_password: "test1234", new_password: "neuesPasswort1" }, danger: true },
 
   // ---- Users
   { g: "Users", m: "GET", p: "/api/users", a: "login", s: "Search users by name", d: "Jobgeber and jobnehmer by first, last or full name. Active users only, no admins, no email/phone. Returns <code>{items, page, per_page, total, pages}</code>.",
@@ -171,6 +172,7 @@ const ENDPOINTS = [
   { g: "Users", m: "GET", p: "/api/users/{user_id}", a: "public", s: "Public profile", d: "No email or phone. With <code>followers_count</code>, <code>following_count</code> and <code>is_following</code> (null when not logged in).", path: { user_id: 59 } },
   { g: "Users", m: "PUT", p: "/api/users/me", a: "login", s: "Edit my account", d: "Any of: first_name, last_name, phone, neighborhood_id.", body: { phone: "0691234567", neighborhood_id: 5 } },
   { g: "Users", m: "POST", p: "/api/users/me/avatar", a: "login", s: "Upload profile picture", d: "multipart field <code>avatar</code> (png/jpg/jpeg/webp, max 8 MB).", file: "avatar" },
+  { g: "Users", m: "DELETE", p: "/api/users/me", a: "login", s: "Delete my account for good", d: "Body <code>{password}</code> (wrong → 403 <code>wrong_password</code>). Deletes the user and everything that belongs to him: own jobs, offers, reviews, messages on both sides, follows, subscriptions. Jobs he was doing as a worker go back to open. Admins get 403 <code>admin_account</code>.", body: { password: "test1234" }, danger: true },
   { g: "Users", m: "GET", p: "/api/users/me/saved-workers", a: "login", s: "My bookmarked workers", d: "With rating, price and response time." },
   { g: "Users", m: "POST", p: "/api/users/me/saved-workers/{worker_id}", a: "login", s: "Bookmark a worker", path: { worker_id: 2 } },
   { g: "Users", m: "DELETE", p: "/api/users/me/saved-workers/{worker_id}", a: "login", s: "Remove bookmark", path: { worker_id: 2 } },
@@ -345,7 +347,7 @@ async function send(card) {
     const count = (() => { try { const j = JSON.parse(text); return Array.isArray(j) ? ` · ${j.length} rows` : ""; } catch { return ""; } })();
     out.innerHTML = `<div class="resp"><div class="bar"><span class="st s${String(r.status)[0]}">${r.status} ${esc(r.statusText)}</span>
       <span>${ms} ms${count}</span><span>${esc(url)}</span></div><pre>${highlight(pretty)}</pre></div>`;
-    if (e.p === "/api/auth/login" && r.ok) setToken(JSON.parse(text).token);
+    if ((e.p === "/api/auth/login" || e.p === "/api/auth/change-password") && r.ok) setToken(JSON.parse(text).token);
   } catch (err) {
     out.innerHTML = `<p class="warn">Request failed: ${esc(err.message)}</p>`;
   } finally { btn.disabled = false; }
