@@ -12,6 +12,7 @@ Rules (see database/08_subscriptions.sql):
     (activate_subscription - called by an admin now, by the Paysera
     payment hook later)
   * cancelling keeps premium until ends_at
+  * a 'pending' request that is canceled never counts (started_at NULL)
 """
 import secrets
 
@@ -51,13 +52,16 @@ def get_plan(code):
 
 def current_subscription(user_id):
     """The subscription that gives the user premium right now, or None.
-    'canceled' still counts until ends_at (it was paid)."""
+    'canceled' still counts until ends_at (it was paid) - but only if it
+    was ever activated: a request that was canceled while still 'pending'
+    also ends up as 'canceled', with started_at NULL, and was never paid."""
     _expire_old()
     return fetch_one(
         "SELECT s.subscription_id, s.status, s.started_at, s.ends_at, "
         "       s.canceled_at, p.code AS plan_code "
         "FROM user_subscriptions s JOIN plans p ON p.plan_id = s.plan_id "
         "WHERE s.user_id=%s AND s.status IN ('active','canceled') "
+        "AND s.started_at IS NOT NULL "
         "ORDER BY s.started_at DESC LIMIT 1", (user_id,))
 
 
