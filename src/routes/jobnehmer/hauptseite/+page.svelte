@@ -1,20 +1,19 @@
 
 <script>
+    import { onMount } from 'svelte';
     import { formatNumber } from '$lib/l10n.js';
     import * as m from '$lib/paraglide/messages.js';
+    import { API_URL, localizedUrl } from '$lib/api.js';
+
     import {
         Search,
-        X,
         ArrowUpRight,
         ArrowRight,
         ArrowLeft,
         MapPin,
-        BriefcaseBusiness,
         Euro,
         Tag,
-        Star,
-        Bookmark,
-        Sparkles
+        Bookmark
     } from '@lucide/svelte';
 
     let { data } = $props();
@@ -22,6 +21,12 @@
     let selectedCategory = $state('Alle');
     let search = $state('');
     let currentPage = $state(1);
+
+    let followingIds = $state([]);
+    let followLoadingIds = $state([]);
+    let followError = $state('');
+
+    let employerDetails = $state({});
 
     const categories = [
         'Alle',
@@ -49,6 +54,253 @@
 
     const pageSize = $derived(data.pageSize ?? 6);
 
+    // TOKEN UND BENUTZER
+
+    function getToken() {
+        if (typeof localStorage === 'undefined') return null;
+
+        return (
+            localStorage.getItem('token') ||
+            localStorage.getItem('access_token') ||
+            localStorage.getItem('accessToken')
+        );
+    }
+
+    function getCurrentUserId() {
+        return (
+            data.user?.user_id ??
+            data.user?.id ??
+            data.user?.userId ??
+            null
+        );
+    }
+
+    // JOBGEBER-DATEN
+
+    function getJobId(job) {
+        return Number(job.problem_id ?? job.id);
+    }
+
+    function getEmployer(job) {
+        const jobId = getJobId(job);
+        return employerDetails[jobId] ?? job;
+    }
+
+    function getEmployerId(job) {
+        const employer = getEmployer(job);
+
+        return (
+            employer.customer_id ??
+            employer.employer_id ??
+            employer.jobgeber_id ??
+            employer.customer?.user_id ??
+            employer.customer?.id ??
+            employer.employer?.user_id ??
+            employer.employer?.id ??
+            null
+        );
+    }
+
+    function getEmployerName(job) {
+        const employer = getEmployer(job);
+
+        const firstName =
+            employer.first_name ??
+            employer.firstname ??
+            '';
+
+        const lastName =
+            employer.last_name ??
+            employer.lastname ??
+            '';
+
+        const fullName = `${firstName} ${lastName}`.trim();
+
+        return (
+            employer.customer_name ??
+            employer.employer_name ??
+            employer.jobgeber_name ??
+            (fullName || 'Jobgeber')
+        );
+    }
+
+    async function loadEmployerDetails() {
+        const token = getToken();
+        const jobs = data.jobs ?? [];
+
+        if (!token || jobs.length === 0) return;
+
+        const results = await Promise.all(
+            jobs.map(async (job) => {
+                const problemId = getJobId(job);
+
+                if (!Number.isFinite(problemId) || problemId <= 0) {
+                    return null;
+                }
+
+                try {
+                    const response = await fetch(
+                        localizedUrl(`${API_URL}/api/problems/${problemId}`),
+                        {
+                            method: 'GET',
+                            headers: {
+                                Authorization: `Bearer ${token}`,
+                                Accept: 'application/json'
+                            },
+                            credentials: 'include'
+                        }
+                    );
+
+                    if (!response.ok) {
+                        console.error(
+                            `Auftragsdetails ${problemId} konnten nicht geladen werden:`,
+                            response.status
+                        );
+                        return null;
+                    }
+
+                    const details = await response.json();
+
+                    return {
+                        id: problemId,
+                        details
+                    };
+                } catch (error) {
+                    console.error(
+                        `Fehler beim Laden von Auftrag ${problemId}:`,
+                        error
+                    );
+                    return null;
+                }
+            })
+        );
+
+        const updatedDetails = {};
+
+        for (const result of results) {
+            if (result?.id && result.details) {
+                updatedDetails[result.id] = result.details;
+            }
+        }
+
+        employerDetails = updatedDetails;
+    }
+
+    // FOLLOW SYSTEM
+
+    function isFollowing(userId) {
+        return followingIds.includes(Number(userId));
+    }
+
+    function isFollowLoading(userId) {
+        return followLoadingIds.includes(Number(userId));
+    }
+
+    function loadFollowing() {
+        const users = data.user?.following ?? [];
+
+        followingIds = users
+            .map((user) => {
+                if (typeof user === 'object' && user !== null) {
+                    return Number(
+                        user.user_id ??
+                        user.id ??
+                        user.following_id ??
+                        user.followed_user_id
+                    );
+                }
+
+                return Number(user);
+            })
+            .filter((id) => Number.isFinite(id));
+    }
+
+    async function toggleFollow(job) {
+        const employerId = getEmployerId(job);
+        const token = getToken();
+
+        if (!token) {
+            followError = 'Bitte melde dich erneut an.';
+            return;
+        }
+
+        if (!employerId) {
+            followError = 'Die Jobgeber-ID konnte nicht geladen werden.';
+            return;
+        }
+
+        const numericId = Number(employerId);
+        const currentUserId = Number(getCurrentUserId());
+
+        if (
+            !Number.isFinite(numericId) ||
+            numericId <= 0 ||
+            numericId === currentUserId
+        ) {
+            return;
+        }
+
+        if (isFollowLoading(numericId)) return;
+
+        followError = '';
+
+        const currentlyFollowing = isFollowing(numericId);
+
+        followLoadingIds = [
+            ...followLoadingIds,
+            numericId
+        ];
+
+        try {
+            const response = await fetch(
+                localizedUrl(`${API_URL}/api/users/${numericId}/follow`),
+                {
+                    method: currentlyFollowing ? 'DELETE' : 'POST',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        Accept: 'application/json'
+                    },
+                    credentials: 'include'
+                }
+            );
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(
+                    result.error ??
+                    result.message ??
+                    'Die Follow-Aktion konnte nicht ausgeführt werden.'
+                );
+            }
+
+            if (currentlyFollowing) {
+                followingIds = followingIds.filter(
+                    (id) => id !== numericId
+                );
+            } else {
+                followingIds = [
+                    ...followingIds,
+                    numericId
+                ];
+            }
+        } catch (error) {
+            console.error('Follow-Fehler:', error);
+            followError = error.message;
+        } finally {
+            followLoadingIds = followLoadingIds.filter(
+                (id) => id !== numericId
+            );
+        }
+    }
+
+    onMount(() => {
+        loadFollowing();
+        loadEmployerDetails();
+    });
+
+    // SUCHE UND KATEGORIEN
+
     function getCategory(job) {
         if (typeof job.category === 'string') {
             return job.category;
@@ -68,8 +320,8 @@
     function getSearchableText(job) {
         return normalizeText(
             [
-                (job.title_localized ?? job.title),
-                (job.description_localized ?? job.description),
+                job.title_localized ?? job.title,
+                job.description_localized ?? job.description,
                 job.location,
                 getCategory(job)
             ]
@@ -154,12 +406,9 @@
     function matchesSearch(job, searchText) {
         const terms = getWords(searchText);
 
-        if (terms.length === 0) {
-            return true;
-        }
+        if (terms.length === 0) return true;
 
-        const searchableText = getSearchableText(job);
-        const words = getWords(searchableText);
+        const words = getWords(getSearchableText(job));
 
         return terms.every((term) =>
             words.some((word) => wordMatches(term, word))
@@ -193,7 +442,10 @@
     );
 
     let pageNumbers = $derived(
-        Array.from({ length: totalPages }, (_, index) => index + 1)
+        Array.from(
+            { length: totalPages },
+            (_, index) => index + 1
+        )
     );
 
     function updateSearch(value) {
@@ -232,7 +484,6 @@
     <!-- HERO -->
     <section class="mx-auto mb-16 grid max-w-7xl grid-cols-1 gap-5 lg:grid-cols-[1.65fr_0.75fr]">
 
-        <!-- HERO COPY -->
         <div class="flex min-h-[330px] flex-col justify-between border border-[#2A2E38]/10 bg-white/60 p-7 sm:p-10 lg:min-h-[400px] lg:p-14">
 
             <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-[#398875]">
@@ -265,7 +516,6 @@
             </div>
         </div>
 
-        <!-- DARK HERO PANEL -->
         <div class="flex min-h-[260px] flex-col justify-between bg-[#2A2E38] p-7 text-white sm:p-9 lg:min-h-[400px]">
 
             <div class="flex items-center justify-between">
@@ -284,7 +534,9 @@
                     </span>
 
                     <span class="mb-2 text-sm text-white/60">
-                        {filteredJobs.length === 1 ? m.worker_job_singular() : m.worker_job_plural()}
+                        {filteredJobs.length === 1
+                            ? m.worker_job_singular()
+                            : m.worker_job_plural()}
                     </span>
                 </div>
             </div>
@@ -303,10 +555,14 @@
         </div>
     {/if}
 
-    <!-- SEARCH -->
-    <section class="mx-auto mb-16 max-w-7xl">
+    {#if followError}
+        <div class="mx-auto mb-8 max-w-7xl border border-red-300 bg-red-50 p-4 text-sm text-red-700" role="alert">
+            {followError}
+        </div>
+    {/if}
 
-        <!-- CATEGORIES -->
+    <!-- KATEGORIEN -->
+    <section class="mx-auto mb-16 max-w-7xl">
         <div class="mt-8 border-[#2A2E38]/10 pt-6">
 
             <div class="mb-5 flex items-center justify-between gap-3">
@@ -338,14 +594,13 @@
         </div>
     </section>
 
-    <!-- JOBS + SIDEBAR -->
+    <!-- AUFTRÄGE UND SIDEBAR -->
     <section class="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_290px] lg:gap-10">
 
-        <!-- JOB LIST -->
+        <!-- AUFTRAGSLISTE -->
         <div class="min-w-0">
 
             <div class="mb-8 flex flex-wrap items-end justify-between gap-5">
-
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.15em] text-[#398875]">
                         03 — NEXTJOB
@@ -366,69 +621,98 @@
                     </span>
 
                     <span class="text-xs text-[#2A2E38]/50">
-                        {filteredJobs.length === 1 ? m.worker_job_singular() : m.worker_job_plural()}
+                        {filteredJobs.length === 1
+                            ? m.worker_job_singular()
+                            : m.worker_job_plural()}
                     </span>
                 </div>
             </div>
 
             {#if paginatedJobs.length > 0}
 
-                <!-- JOB CARDS -->
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
                     {#each paginatedJobs as job, index (`${job.problem_id ?? job.id ?? index}`)}
 
-                        <article class="flex min-w-0 flex-col border border-[#2A2E38]/10 bg-white/60 p-6 transition duration-300 hover:-translate-y-1 hover:border-[#62AA97]/50 hover:bg-white">
+                        {@const employerId = getEmployerId(job)}
+                        {@const employerName = getEmployerName(job)}
 
-                            <!-- CARD TOP -->
-                            <div class="mb-6 flex items-start justify-between gap-3">
+                        <article class="flex min-w-0 flex-col border border-[#2A2E38]/10 bg-white/60 p-5 transition duration-300 hover:-translate-y-1 hover:border-[#62AA97]/50 hover:bg-white sm:p-6">
 
-                                <div class="flex h-12 w-12 shrink-0 items-center justify-center bg-[#A8B79E]/30 text-[#2A2E38]">
-                                    <BriefcaseBusiness size={24} strokeWidth={1.4} />
-                                </div>
-
+                            <!-- STATUS: OHNE ICON UND OHNE LEEREN PLATZ -->
+                            <div class="mb-4 flex items-center">
                                 {#if job.urgency === 'high' || job.urgency === 'emergency'}
-                                    <span class="flex items-center gap-2 bg-[#62AA97]/15 px-3 py-2 text-xs font-semibold text-[#398875]">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-[#62AA97]"></span>
+                                    <span class="rounded-full bg-[#62AA97]/15 px-3 py-1.5 text-xs font-semibold text-[#398875]">
                                         {m.worker_urgent()}
                                     </span>
                                 {:else}
-                                    <span class="flex items-center gap-2 bg-[#8FB0C4]/20 px-3 py-2 text-xs font-medium text-[#2A2E38]">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-[#8FB0C4]"></span>
+                                    <span class="rounded-full bg-[#8FB0C4]/20 px-3 py-1.5 text-xs font-medium text-[#2A2E38]">
                                         {m.worker_open()}
                                     </span>
                                 {/if}
                             </div>
+                            <!-- JOBGEBER UND FOLLOW -->
+                            <div class="mb-4 flex items-center justify-between gap-3 border-b border-[#2A2E38]/10 pb-4">
 
-                            <!-- REFERENCE -->
-                            <p class="mb-3 text-[10px] tracking-[0.15em] text-[#2A2E38]/40">
-                                JOB — {String(index + 1).padStart(2, '0')}
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2A2E38]/40">
+                                        Jobgeber
+                                    </p>
+
+                                    <p class="mt-1 truncate text-sm font-semibold">
+                                        {employerName}
+                                    </p>
+                                </div>
+
+                                {#if employerId && Number(employerId) !== Number(getCurrentUserId())}
+                                    <button
+                                        type="button"
+                                        onclick={() => toggleFollow(job)}
+                                        disabled={isFollowLoading(employerId)}
+                                        class={`shrink-0 border px-4 py-2 text-xs font-semibold transition duration-200 disabled:cursor-wait disabled:opacity-50 ${
+                                            isFollowing(employerId)
+                                                ? 'border-[#62AA97] bg-[#62AA97]/15 text-[#398875] hover:border-red-400 hover:bg-red-50 hover:text-red-600'
+                                                : 'border-[#2A2E38] bg-[#2A2E38] text-white hover:border-[#398875] hover:bg-[#398875]'
+                                        }`}
+                                    >
+                                        {#if isFollowLoading(employerId)}
+                                            Bitte warten ...
+                                        {:else if isFollowing(employerId)}
+                                            Entfolgen
+                                        {:else}
+                                            Folgen
+                                        {/if}
+                                    </button>
+                                {/if}
+                            </div>
+
+                            <!-- AUFTRAG -->
+                            <p class="mb-2 text-[10px] tracking-[0.15em] text-[#2A2E38]/40">
+                                AUFTRAG — {String(index + 1).padStart(2, '0')}
                             </p>
 
-                            <!-- TITLE -->
                             <h3 class="break-words text-2xl font-medium leading-snug tracking-[-0.04em]">
-                                {(job.title_localized ?? job.title) ?? m.worker_no_title()}
+                                {job.title_localized ?? job.title ?? m.worker_no_title()}
                             </h3>
 
-                            <!-- DESCRIPTION -->
-                            <p class="mt-4 line-clamp-4 break-words text-sm leading-7 text-[#2A2E38]/60">
-                                {(job.description_localized ?? job.description) ?? m.worker_no_description()}
+                            <p class="mt-3 line-clamp-4 break-words text-sm leading-7 text-[#2A2E38]/60">
+                                {job.description_localized ?? job.description ?? m.worker_no_description()}
                             </p>
 
-                            <!-- DETAILS -->
-                            <div class="mt-6 flex flex-col gap-4 border-t border-[#2A2E38]/10 pt-5">
+                            <!-- AUFTRAGSDETAILS -->
+                            <div class="mt-5 flex flex-col gap-3 border-t border-[#2A2E38]/10 pt-4">
 
-                                {#if job.location}
+                                {#if job.location || job.neighborhood}
                                     <div class="flex items-start gap-3 text-sm">
                                         <MapPin size={17} strokeWidth={1.5} class="shrink-0 text-[#398875]" />
-                                        <span class="break-words">{job.location}</span>
+                                        <span class="break-words">{job.location ?? job.neighborhood}</span>
                                     </div>
                                 {/if}
 
                                 {#if job.budget != null && job.budget !== ''}
                                     <div class="flex items-start gap-3 text-sm">
                                         <Euro size={17} strokeWidth={1.5} class="shrink-0 text-[#398875]" />
-                                        <span class="break-words">{formatNumber(job.budget)}</span>
+                                        <span class="break-words">{formatNumber(job.budget)} Lek</span>
                                     </div>
                                 {/if}
 
@@ -440,8 +724,8 @@
                                 {/if}
                             </div>
 
-                            <!-- CTA -->
-                            <div class="mt-6 border-t border-[#2A2E38]/10 pt-5">
+                            <!-- AUFTRAG ANSEHEN -->
+                            <div class="mt-5 border-t border-[#2A2E38]/10 pt-4">
                                 <a
                                     href={`/jobs/${job.problem_id ?? job.id}`}
                                     class="flex items-center justify-between gap-3 text-sm font-semibold text-[#2A2E38] transition hover:text-[#398875]"
@@ -508,7 +792,7 @@
 
             {:else}
 
-                <!-- EMPTY STATE -->
+                <!-- LEERER ZUSTAND -->
                 <div class="border border-dashed border-[#2A2E38]/20 bg-white/50 px-6 py-14 text-center sm:py-20">
 
                     <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#A8B79E]/25">
@@ -548,7 +832,7 @@
         <!-- SIDEBAR -->
         <aside class="flex flex-col gap-5">
 
-            <!-- PROFILE -->
+            <!-- PROFIL -->
             <section class="bg-[#2A2E38] p-6 text-white sm:p-7">
 
                 <div class="flex items-center justify-between gap-3">
@@ -581,7 +865,7 @@
                 </a>
             </section>
 
-            <!-- SAVED JOBS -->
+            <!-- GESPEICHERTE AUFTRÄGE -->
             <section class="border border-[#2A2E38]/10 bg-white/60 p-6">
 
                 <div class="flex items-start gap-4">
@@ -618,11 +902,10 @@
                     <ArrowUpRight size={19} />
                 </a>
             </section>
-
         </aside>
     </section>
 
-    <!-- FOOTER VISUAL -->
+    <!-- FOOTER -->
     <section class="mx-auto mt-20 flex max-w-7xl items-center justify-between gap-6 border-y border-[#2A2E38]/15 py-10">
 
         <div>
