@@ -1,6 +1,7 @@
 -- ============================================================
 -- NextJob — Review Analysis (Data Science module)
--- Run once against the nextjob database.
+-- Safe to run again: tables are only created if missing, views are
+-- replaced. On the live server:  sudo mysql nextjob < database/02_review_analysis.sql
 -- ============================================================
 USE nextjob;
 
@@ -33,6 +34,8 @@ CREATE TABLE IF NOT EXISTS review_analysis_categories (
 
 -- ------------------------------------------------------------
 -- Aggregation views
+-- Reviews flagged as fake (reviews.is_flagged) are left out, like in
+-- the average rating, so they cannot make a worker look better.
 -- ------------------------------------------------------------
 
 -- per-worker category profile: how often each category appears
@@ -45,11 +48,13 @@ SELECT
     COUNT(*)                    AS mentions,
     ROUND(AVG(rac.score), 3)    AS avg_score,
     ROUND(COUNT(*) * 100.0 /
-        (SELECT COUNT(*) FROM reviews r2 WHERE r2.worker_id = r.worker_id),
+        (SELECT COUNT(*) FROM reviews r2
+         WHERE r2.worker_id = r.worker_id AND r2.is_flagged = FALSE),
         1)                      AS pct_of_reviews
 FROM reviews r
 JOIN review_analysis ra  ON ra.review_id  = r.review_id
 JOIN review_analysis_categories rac ON rac.analysis_id = ra.analysis_id
+WHERE r.is_flagged = FALSE
 GROUP BY r.worker_id, rac.category, rac.polarity;
 
 -- per-worker sentiment breakdown
@@ -64,6 +69,7 @@ SELECT
                                                           AS positive_pct
 FROM reviews r
 JOIN review_analysis ra ON ra.review_id = r.review_id
+WHERE r.is_flagged = FALSE
 GROUP BY r.worker_id;
 
 -- platform-wide category demand/complaint statistics
@@ -74,5 +80,8 @@ SELECT
     COUNT(*)                 AS total_mentions,
     ROUND(AVG(rac.score), 3) AS avg_score
 FROM review_analysis_categories rac
+JOIN review_analysis ra ON ra.analysis_id = rac.analysis_id
+JOIN reviews r          ON r.review_id    = ra.review_id
+WHERE r.is_flagged = FALSE
 GROUP BY rac.category, rac.polarity
 ORDER BY total_mentions DESC;

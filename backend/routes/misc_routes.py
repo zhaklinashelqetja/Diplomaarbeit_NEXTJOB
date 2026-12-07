@@ -202,6 +202,17 @@ def admin_stats():
             "ORDER BY v.open_problems DESC"
         ), ("name",)),
         "top_searches":        fetch_all("SELECT * FROM v_top_searches LIMIT 20"),
+        # review analysis (ml/), reviews flagged as fake left out
+        "review_sentiment": fetch_one(
+            "SELECT COUNT(*) AS analyzed_reviews, "
+            "       COUNT(CASE WHEN ra.sentiment = 'positive' THEN 1 END) AS positive, "
+            "       COUNT(CASE WHEN ra.sentiment = 'negative' THEN 1 END) AS negative, "
+            "       COUNT(CASE WHEN ra.sentiment = 'mixed'    THEN 1 END) AS mixed, "
+            "       COUNT(CASE WHEN ra.sentiment = 'neutral'  THEN 1 END) AS neutral "
+            "FROM review_analysis ra "
+            "JOIN reviews r ON r.review_id = ra.review_id "
+            "WHERE r.is_flagged = FALSE"),
+        "review_categories":   fetch_all("SELECT * FROM v_platform_category_stats"),
         "registration_growth": fetch_all("SELECT * FROM v_registration_growth"),
         "top_problems": localize_rows(fetch_all(
             "SELECT v.*, p.title_translations, "
