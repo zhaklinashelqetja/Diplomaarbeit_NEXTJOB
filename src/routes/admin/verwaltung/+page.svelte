@@ -1,4 +1,3 @@
-
 <script>
     import * as m from '$lib/paraglide/messages.js';
     import { API_URL, localizedUrl } from '$lib/api.js';
@@ -13,7 +12,6 @@
     let searchUsers = $state('');
     let searchJobs = $state('');
 
-    // Daten sicher laden, auch wenn die API nichts zurückgibt
     const allUsers = $derived(
         Array.isArray(data?.users) ? data.users : []
     );
@@ -22,7 +20,6 @@
         Array.isArray(data?.jobs) ? data.jobs : []
     );
 
-    // Nutzer filtern
     const users = $derived(
         allUsers.filter((user) => {
             const query = searchUsers.toLowerCase().trim();
@@ -43,7 +40,6 @@
         })
     );
 
-    // Aufträge filtern
     const jobs = $derived(
         allJobs.filter((job) => {
             const query = searchJobs.toLowerCase().trim();
@@ -66,17 +62,14 @@
         })
     );
 
-    // Nutzer-ID ermitteln
     function userId(user) {
         return user.id ?? user.user_id ?? user._id ?? null;
     }
 
-    // Auftrags-ID ermitteln
     function jobId(job) {
         return job.id ?? job.problem_id ?? job.job_id ?? job._id ?? null;
     }
 
-    // Nutzernamen ermitteln
     function userName(user) {
         const fullName = [
             user.first_name,
@@ -94,7 +87,6 @@
         );
     }
 
-    // Nutzerstatus ermitteln
     function isUserActive(user) {
         if (user.is_active === 0 || user.is_active === '0') return false;
         if (user.is_active === 1 || user.is_active === '1') return true;
@@ -118,7 +110,6 @@
         return true;
     }
 
-    // Nutzerrolle ermitteln
     function userRole(user) {
         const role =
             user.role ??
@@ -136,7 +127,6 @@
         return roles[String(role).toLowerCase()] ?? role;
     }
 
-    // Lösch- und Änderungsbestätigung
     function confirmAction(message) {
         return window.confirm(message);
     }
@@ -256,7 +246,6 @@
             m.admin_manage_job_deleted()
         );
     }
-
 </script>
 
 <svelte:head>
@@ -267,14 +256,15 @@
     />
 </svelte:head>
 
-<div class="min-h-screen bg-[#F5F1EE] text-[#2A2E38]">
-
+<div
+    class="min-h-screen bg-[#F5F1EE] text-[#2A2E38] font-sans"
+    style="font-family: Arial, Helvetica, sans-serif;"
+>
     <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+
         <!-- Titel -->
         <section class="mb-8">
-            <p
-                class="text-xs font-bold uppercase tracking-[0.2em] text-[#529b88]"
-            >
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#529b88]">
                 {m.admin_manage_security()}
             </p>
 
@@ -287,10 +277,10 @@
             </p>
         </section>
 
-        <!-- Rückmeldungen -->
+        <!-- Fehlermeldungen -->
         {#if data.error}
             <div
-                class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                class="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-800"
                 role="alert"
             >
                 {data.error}
@@ -299,7 +289,7 @@
 
         {#if form?.actionError}
             <div
-                class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                class="mb-5 border border-red-200 bg-red-50 p-4 text-sm text-red-800"
                 role="alert"
             >
                 <p class="font-bold">{m.admin_manage_action_failed()}</p>
@@ -309,7 +299,7 @@
 
         {#if form?.success}
             <div
-                class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+                class="mb-5 border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
                 role="status"
             >
                 <p class="font-bold">{m.admin_manage_success()}</p>
@@ -318,55 +308,46 @@
         {/if}
 
         <!-- Kennzahlen -->
-        <section class="mb-8 grid gap-4 sm:grid-cols-3">
-            <article class="rounded-2xl border border-[#2A2E38]/10 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between gap-3">
-                    <p class="text-sm font-semibold text-[#2A2E38]/60">
-                        {m.admin_manage_registered_users()}
-                    </p>
-                    <span class="text-xl">👥</span>
-                </div>
-                <p class="mt-3 text-3xl font-extrabold">{data.users.length}</p>
-                <p class="mt-1 text-xs text-[#2A2E38]/50">
-                    {m.admin_manage_loaded_accounts()}
-                </p>
-            </article>
+        <section class="mb-8 grid gap-4 sm:grid-cols-2">
 
-            <article class="rounded-2xl border border-[#2A2E38]/10 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between gap-3">
-                    <p class="text-sm font-semibold text-[#2A2E38]/60">
-                        {m.admin_manage_published_jobs()}
-                    </p>
-                    <span class="text-xl">📋</span>
-                </div>
-                <p class="mt-3 text-3xl font-extrabold">{data.jobs.length}</p>
+            <article class="border border-[#2A2E38]/10 bg-white p-5 shadow-sm">
+                <p class="text-sm font-semibold text-[#2A2E38]/60">
+                    {m.admin_manage_published_jobs()}
+                </p>
+
+                <p class="mt-3 text-3xl font-extrabold">
+                    {data.jobs.length}
+                </p>
+
                 <p class="mt-1 text-xs text-[#2A2E38]/50">
                     {m.admin_manage_loaded_jobs()}
                 </p>
             </article>
 
-            <article class="rounded-2xl border border-[#2A2E38]/10 bg-white p-5 shadow-sm">
-                <div class="flex items-center justify-between gap-3">
-                    <p class="text-sm font-semibold text-[#2A2E38]/60">
-                        {m.admin_manage_blocked_users()}
-                    </p>
-                    <span class="text-xl">🔒</span>
-                </div>
+            <article class="border border-[#2A2E38]/10 bg-white p-5 shadow-sm">
+                <p class="text-sm font-semibold text-[#2A2E38]/60">
+                    {m.admin_manage_blocked_users()}
+                </p>
+
                 <p class="mt-3 text-3xl font-extrabold">
                     {data.users.filter((user) => !isUserActive(user)).length}
                 </p>
+
                 <p class="mt-1 text-xs text-[#2A2E38]/50">
                     {m.admin_manage_account_data_note()}
                 </p>
             </article>
+
         </section>
 
         <!-- Tabs -->
-        <section class="overflow-hidden rounded-2xl border border-[#2A2E38]/10 bg-white shadow-sm">
+        <section class="overflow-hidden border border-[#2A2E38]/10 bg-white shadow-sm">
+
             <div class="flex border-b border-[#2A2E38]/10 p-2 sm:p-3">
+
                 <button
                     type="button"
-                    class={`flex-1 rounded-xl px-3 py-3 text-sm font-bold transition sm:flex-none sm:px-6 ${
+                    class={`flex-1 px-3 py-3 text-sm font-bold transition sm:flex-none sm:px-6 ${
                         activeTab === 'users'
                             ? 'bg-[#2A2E38] text-white'
                             : 'text-[#2A2E38]/65 hover:bg-[#F5F1EE]'
@@ -379,7 +360,7 @@
 
                 <button
                     type="button"
-                    class={`flex-1 rounded-xl px-3 py-3 text-sm font-bold transition sm:flex-none sm:px-6 ${
+                    class={`flex-1 px-3 py-3 text-sm font-bold transition sm:flex-none sm:px-6 ${
                         activeTab === 'jobs'
                             ? 'bg-[#2A2E38] text-white'
                             : 'text-[#2A2E38]/65 hover:bg-[#F5F1EE]'
@@ -389,18 +370,21 @@
                     {m.admin_manage_jobs_tab()}
                     <span class="ml-1 opacity-75">({data.jobs.length})</span>
                 </button>
+
             </div>
 
             <!-- NUTZERVERWALTUNG -->
             {#if activeTab === 'users'}
+
                 <div class="p-4 sm:p-6">
-                    <div
-                        class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end"
-                    >
+
+                    <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+
                         <div>
                             <h2 class="text-xl font-extrabold">
                                 {m.admin_manage_user_accounts()}
                             </h2>
+
                             <p class="mt-1 text-sm text-[#2A2E38]/60">
                                 {m.admin_manage_users_description()}
                             </p>
@@ -418,28 +402,30 @@
                                 id="user-search"
                                 bind:value={searchUsers}
                                 placeholder={m.admin_manage_user_placeholder()}
-                                class="w-full rounded-xl border border-[#2A2E38]/15 bg-[#F5F1EE] px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
+                                class="w-full border border-[#2A2E38]/15 bg-[#F5F1EE] px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
                             />
                         </div>
+
                     </div>
 
                     {#if users.length > 0}
+
                         <div class="space-y-3">
+
                             {#each users as user}
-                                <article
-                                    class="rounded-xl border border-[#2A2E38]/10 p-4 transition hover:border-[#8FB0C4] sm:p-5"
-                                >
-                                    <div
-                                        class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center"
-                                    >
+
+                                <article class="border border-[#2A2E38]/10 p-4 transition hover:border-[#8FB0C4] sm:p-5">
+
+                                    <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+
                                         <div class="flex min-w-0 items-start gap-3">
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#A8B79E]/35 text-lg font-extrabold"
-                                            >
+
+                                            <div class="flex h-11 w-11 shrink-0 items-center justify-center bg-[#A8B79E]/35 text-lg font-extrabold">
                                                 {userName(user).charAt(0).toUpperCase()}
                                             </div>
 
                                             <div class="min-w-0">
+
                                                 <h3 class="break-words font-bold">
                                                     {userName(user)}
                                                 </h3>
@@ -448,17 +434,14 @@
                                                     {user.email ?? m.admin_manage_no_email()}
                                                 </p>
 
-                                                <div
-                                                    class="mt-2 flex flex-wrap items-center gap-2"
-                                                >
-                                                    <span
-                                                        class="rounded-full bg-[#8FB0C4]/25 px-2.5 py-1 text-xs font-semibold"
-                                                    >
+                                                <div class="mt-2 flex flex-wrap items-center gap-2">
+
+                                                    <span class="bg-[#8FB0C4]/25 px-2.5 py-1 text-xs font-semibold">
                                                         {userRole(user)}
                                                     </span>
 
                                                     <span
-                                                        class={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                                                        class={`px-2.5 py-1 text-xs font-bold ${
                                                             isUserActive(user)
                                                                 ? 'bg-emerald-100 text-emerald-800'
                                                                 : 'bg-red-100 text-red-800'
@@ -472,64 +455,77 @@
                                                     <span class="text-xs text-[#2A2E38]/45">
                                                         ID: {userId(user) ?? '–'}
                                                     </span>
+
                                                 </div>
+
                                             </div>
+
                                         </div>
 
-                                        <div
-                                            class="flex flex-wrap gap-2 lg:justify-end"
-                                        >
+                                        <div class="flex flex-wrap gap-2 lg:justify-end">
+
                                             <button
-                                                    type="button"
- onclick={() => toggleUser(user)}
-                                                    disabled={busy || !userId(user)}
-                                                    class={`rounded-lg px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                                                        isUserActive(user)
-                                                            ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
-                                                            : 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
-                                                    }`}
-                                                >
-                                                    {isUserActive(user)
-                                                        ? m.admin_manage_block()
-                                                        : m.admin_manage_unblock()}
-                                                </button>
+                                                type="button"
+                                                onclick={() => toggleUser(user)}
+                                                disabled={busy || !userId(user)}
+                                                class={`px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                                                    isUserActive(user)
+                                                        ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                                                        : 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
+                                                }`}
+                                            >
+                                                {isUserActive(user)
+                                                    ? m.admin_manage_block()
+                                                    : m.admin_manage_unblock()}
+                                            </button>
 
-                                            
                                         </div>
+
                                     </div>
+
                                 </article>
+
                             {/each}
+
                         </div>
+
                     {:else}
-                        <div class="rounded-xl bg-[#F5F1EE] px-4 py-12 text-center">
-                            <p class="text-3xl">👥</p>
-                            <h3 class="mt-3 font-bold">
+
+                        <div class="bg-[#F5F1EE] px-4 py-12 text-center">
+                            <h3 class="font-bold">
                                 {m.admin_manage_no_users()}
                             </h3>
+
                             <p class="mt-1 text-sm text-[#2A2E38]/55">
                                 {m.admin_manage_no_users_description()}
                             </p>
                         </div>
+
                     {/if}
+
                 </div>
+
             {/if}
 
             <!-- AUFTRAGSVERWALTUNG -->
             {#if activeTab === 'jobs'}
+
                 <div class="p-4 sm:p-6">
-                    <div
-                        class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end"
-                    >
+
+                    <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+
                         <div>
                             <h2 class="text-xl font-extrabold">
                                 {m.admin_manage_jobs_title()}
                             </h2>
+
                             <p class="mt-1 text-sm text-[#2A2E38]/60">
                                 {m.admin_manage_jobs_description()}
                             </p>
                         </div>
 
                         <div class="w-full md:max-w-sm">
+
                             <label
                                 for="job-search"
                                 class="mb-2 block text-xs font-bold uppercase tracking-wide text-[#2A2E38]/55"
@@ -541,23 +537,24 @@
                                 id="job-search"
                                 bind:value={searchJobs}
                                 placeholder={m.admin_manage_job_placeholder()}
-                                class="w-full rounded-xl border border-[#2A2E38]/15 bg-[#F5F1EE] px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
+                                class="w-full border border-[#2A2E38]/15 bg-[#F5F1EE] px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
                             />
+
                         </div>
+
                     </div>
 
                     {#if jobs.length > 0}
+
                         <div class="space-y-4">
+
                             {#each jobs as job}
-                                <article
-                                    class="rounded-xl border border-[#2A2E38]/10 p-4 sm:p-5"
-                                >
-                                    <div
-                                        class="mb-4 flex flex-wrap items-center justify-between gap-2"
-                                    >
-                                        <span
-                                            class="rounded-full bg-[#8FB0C4]/25 px-3 py-1 text-xs font-bold"
-                                        >
+
+                                <article class="border border-[#2A2E38]/10 p-4 sm:p-5">
+
+                                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+
+                                        <span class="bg-[#8FB0C4]/25 px-3 py-1 text-xs font-bold">
                                             {job.category_name ??
                                                 job.category ??
                                                 m.admin_manage_no_category()}
@@ -566,16 +563,22 @@
                                         <span class="text-xs text-[#2A2E38]/50">
                                             ID: {jobId(job) ?? '–'}
                                         </span>
+
                                     </div>
 
-                                    <form class="space-y-4" onsubmit={(event) => updateJob(event, job)}>
-<input
+                                    <form
+                                        class="space-y-4"
+                                        onsubmit={(event) => updateJob(event, job)}
+                                    >
+
+                                        <input
                                             type="hidden"
                                             name="jobId"
                                             value={jobId(job) ?? ''}
                                         />
 
                                         <div>
+
                                             <label
                                                 class="mb-2 block text-sm font-bold"
                                                 for={`title-${jobId(job)}`}
@@ -588,11 +591,13 @@
                                                 name="title"
                                                 required
                                                 value={job.title ?? job.name ?? ''}
-                                                class="w-full rounded-xl border border-[#2A2E38]/15 px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
+                                                class="w-full border border-[#2A2E38]/15 px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
                                             />
+
                                         </div>
 
                                         <div>
+
                                             <label
                                                 class="mb-2 block text-sm font-bold"
                                                 for={`description-${jobId(job)}`}
@@ -605,12 +610,15 @@
                                                 name="description"
                                                 required
                                                 rows="3"
-                                                class="w-full resize-y rounded-xl border border-[#2A2E38]/15 px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
+                                                class="w-full resize-y border border-[#2A2E38]/15 px-4 py-3 text-sm outline-none transition focus:border-[#62AA97] focus:ring-2 focus:ring-[#62AA97]/20"
                                             >{job.description ?? ''}</textarea>
+
                                         </div>
 
                                         <div class="grid gap-4 sm:grid-cols-2">
+
                                             <div>
+
                                                 <label
                                                     class="mb-2 block text-sm font-bold"
                                                     for={`location-${jobId(job)}`}
@@ -622,11 +630,13 @@
                                                     id={`location-${jobId(job)}`}
                                                     readonly
                                                     value={job.location ?? job.city ?? m.admin_manage_not_specified()}
-                                                    class="w-full rounded-xl border border-[#2A2E38]/10 bg-[#F5F1EE] px-4 py-3 text-sm text-[#2A2E38]/65"
+                                                    class="w-full border border-[#2A2E38]/10 bg-[#F5F1EE] px-4 py-3 text-sm text-[#2A2E38]/65"
                                                 />
+
                                             </div>
 
                                             <div>
+
                                                 <label
                                                     class="mb-2 block text-sm font-bold"
                                                     for={`status-${jobId(job)}`}
@@ -637,9 +647,10 @@
                                                 <select
                                                     id={`status-${jobId(job)}`}
                                                     name="status"
-                                                    class="w-full rounded-xl border border-[#2A2E38]/15 bg-white px-4 py-3 text-sm outline-none focus:border-[#62AA97]"
+                                                    class="w-full border border-[#2A2E38]/15 bg-white px-4 py-3 text-sm outline-none focus:border-[#62AA97]"
                                                 >
                                                     {#each ['open', 'in_progress', 'completed', 'closed', 'pending', 'rejected'] as status}
+
                                                         <option
                                                             value={status}
                                                             selected={(job.status ?? 'open') === status}
@@ -653,54 +664,73 @@
                                                                 rejected: m.admin_manage_status_rejected()
                                                             })[status]}
                                                         </option>
+
                                                     {/each}
                                                 </select>
+
                                             </div>
+
                                         </div>
 
-                                        <div
-                                            class="flex flex-wrap justify-end gap-2 border-t border-[#2A2E38]/10 pt-4"
-                                        >
+                                        <div class="flex flex-wrap justify-end gap-2 border-t border-[#2A2E38]/10 pt-4">
+
                                             <button
                                                 type="submit"
                                                 disabled={busy || !jobId(job)}
-                                                class="rounded-lg bg-[#2A2E38] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#414653] disabled:opacity-40"
+                                                class="bg-[#2A2E38] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#414653] disabled:opacity-40"
                                             >
                                                 {m.admin_manage_save_changes()}
                                             </button>
+
                                         </div>
+
                                     </form>
 
-                                    <div class="mt-2 flex justify-end"><button
+                                    <div class="mt-2 flex justify-end">
+
+                                        <button
                                             type="button"
- onclick={() => deleteJob(job)}
+                                            onclick={() => deleteJob(job)}
                                             disabled={busy || !jobId(job)}
-                                            class="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-40"
+                                            class="border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:opacity-40"
                                         >
                                             {m.admin_manage_delete_job()}
-                                        </button></div>
+                                        </button>
+
+                                    </div>
+
                                 </article>
+
                             {/each}
+
                         </div>
+
                     {:else}
-                        <div class="rounded-xl bg-[#F5F1EE] px-4 py-12 text-center">
-                            <p class="text-3xl">📋</p>
-                            <h3 class="mt-3 font-bold">
+
+                        <div class="bg-[#F5F1EE] px-4 py-12 text-center">
+
+                            <h3 class="font-bold">
                                 {m.admin_manage_no_jobs()}
                             </h3>
+
                             <p class="mt-1 text-sm text-[#2A2E38]/55">
                                 {m.admin_manage_no_jobs_description()}
                             </p>
+
                         </div>
+
                     {/if}
+
                 </div>
+
             {/if}
+
         </section>
 
-        <footer
-            class="mt-8 border-t border-[#2A2E38]/10 pt-5 text-xs text-[#2A2E38]/50"
-        >
+        <!-- Footer -->
+        <footer class="mt-8 border-t border-[#2A2E38]/10 pt-5 text-xs text-[#2A2E38]/50">
             {m.admin_manage_footer()}
         </footer>
+
     </main>
 </div>
