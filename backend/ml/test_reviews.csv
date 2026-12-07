@@ -1,0 +1,66 @@
+text,rating,labels
+"Ustai erdhi fiks në orën 9 siç ishim marrë vesh, punoi pastër dhe nuk la asnjë rrëmujë.",5,punctual|high_quality
+"Nuk ka ardhë kurrë në orar, tre herë e shtyu dhe në fund erdhi mbasdite vonë.",1,late
+"Pagova 15 mijë lekë për me ndërru një çezmë. Tepër shumë.",2,overpriced
+"shum i sjellshem, i shpjegoi gjyshes cdo gje me durim",5,friendly
+"I shkrova në mesazh në darkë dhe të nesërmen në mëngjes ishte këtu.",5,fast_response
+"Çmimi i ndershëm, puna e mirë, por u vonua gati një orë.",4,price_fair|high_quality|late
+"Nuk ishte aspak i shtrenjtë, përkundrazi.",5,price_fair
+"Bojleri prapë pikon pas dy javësh. S'jam i kënaqur.",2,poor_quality
+"Telefonin nuk e hapte, mesazhet i lexonte e nuk përgjigjej. Humbëm një javë.",1,slow_response
+"Na bërtiti kur i thamë që diçka nuk shkonte. Shumë arrogant.",1,rude
+"Faleminderit!",5,
+"Erdhi për me rregullu prizat e kuzhinës.",4,
+"Punë e pastër dhe profesionale, e rekomandoj pa dyshim.",5,high_quality
+"I lirë dhe i shpejtë. Brenda dy orësh ishte te dera.",5,price_fair|fast_response
+"Nuk u vonua as edhe një minutë.",5,punctual
+"Mori më shumë para se ç'kishim folur, pa na pyetur fare.",2,overpriced
+"Djalë i mirë, i qetë e i respektueshëm.",5,friendly
+"Pllakat i vuri shtrembër dhe fugat dolën të pabarabarta.",2,poor_quality
+"U përgjigj menjëherë dhe erdhi në orarin që i thashë.",5,fast_response|punctual
+"Ishte pak i vrazhdë në fjalë, por puna doli shumë e mirë.",4,rude|high_quality
+"mir fort, e kryen punen si duhet edhe çmimi ok",5,high_quality|price_fair
+"Puna ishte e dobët dhe na kushtoi shtrenjtë.",2,poor_quality|overpriced
+"Nuk ishte i sjellshëm me ne.",2,rude
+"Prita tre ditë që të më kthente përgjigje.",2,slow_response
+"E thirra në mëngjes dhe brenda një ore kishte ardhur.",5,fast_response
+"U paraqit me dy orë vonesë dhe pa kërkuar falje.",1,late
+"Shumë korrekt, erdhi në kohë dhe s'mori asnjë lek më tepër nga oferta.",5,punctual|price_fair
+"Shërbim i shkëlqyer, gjithçka punon si e re.",5,high_quality
+"Kondicioneri nuk ftoh ende. Para të hedhura kot.",1,poor_quality
+"Ishte shumë i shtrenjtë krahasuar me të tjerët në Shkodër.",3,overpriced
+"Komunikim shumë i mirë, të përgjigjej shpejt në WhatsApp.",5,fast_response
+"Shumë i edukuar dhe i durueshëm.",5,friendly
+"As nuk u përgjigj e as nuk erdhi në ditën e caktuar.",1,slow_response|late
+"Puna perfekte, asnjë problem deri tani.",5,high_quality
+"Çmim normal, as i lirë as i shtrenjtë.",4,price_fair
+"Foli keq me nënën time dhe iku pa përfunduar punën.",1,rude|poor_quality
+"Teknik i zoti, e gjeti problemin menjëherë.",5,high_quality
+"Kerkoi 5000 lek per dy minuta pune. Hajdutllek.",1,overpriced
+"Pune e bere keq, duhet ta bejme prape nga fillimi.",1,poor_quality
+"nuk erdhi ne oren qe tha, na la me pre gjithe diten",2,late
+"Rregulloi dritaren e banjës.",4,
+"Kam përdorur NextJob për herë të parë.",4,
+"Përgjigje e shpejtë, çmim i mirë, punë e pastër. Çfarë më shumë!",5,fast_response|price_fair|high_quality
+"Ishte i përpiktë dhe shumë i sjellshëm.",5,punctual|friendly
+"Vonesa të vazhdueshme, çdo herë një justifikim tjetër.",2,late
+"Nuk mbante fjalën për orarin, por të paktën nuk ishte i shtrenjtë.",3,late|price_fair
+"S'ka qenë i vrazhdë, përkundrazi shumë miqësor.",5,friendly
+"Mesazhit tim iu përgjigj pas një jave.",2,slow_response
+"Super ustai! I shpejtë në përgjigje dhe korrekt me pagesën.",5,fast_response|price_fair
+"Tubi rrjedh prapë, e thirra dy herë e nuk erdhi më.",1,poor_quality|slow_response
+"Na trajtoi me respekt dhe punoi me kujdes.",5,friendly|high_quality
+"Çmimi qe dyfish nga ç'na kishte thënë në telefon.",1,overpriced
+"Erdhi në orar dhe e mbaroi punën brenda ditës siç kishte premtuar.",5,punctual
+"Shumë i pasjellshëm, nuk do ta thërras më kurrë.",1,rude
+"Gjithçka ok.",4,
+"E kam thirrur shumë herë, gjithmonë i gatshëm dhe i shpejtë.",5,fast_response
+"Nuk e di a ia vlen, pagova shumë për një punë mesatare.",3,overpriced
+"Puna u krye në mënyrë perfekte, nuk ka asnjë ankesë.",5,high_quality
+"U vonua dhe për më tepër foli me ton të lartë.",1,late|rude
+"Çmimi i arsyeshëm dhe erdhi po të njëjtën ditë.",5,price_fair|fast_response
+"Asht nji mjeshtër i mirë, punë e pastër.",5,high_quality
+"u pergjigj shpejt e shpejt, erdh mbrenda dites",5,fast_response
+"Mjaft shtrenjt per ate qe beri",2,overpriced
+"nuk u sjell mire me ne, foli me nervozizem",1,rude
+"Erdhi pa asnjë vonesë.",5,punctual
