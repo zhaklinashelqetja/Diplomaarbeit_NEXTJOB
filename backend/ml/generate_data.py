@@ -1,258 +1,314 @@
 """
-generate_data.py — creates a synthetic labeled review dataset for NextJob.
+generate_data.py - builds training_reviews.csv: synthetic Albanian reviews.
 
-10 categories (5 positive / 5 negative), multi-label:
-  POSITIVE: price_fair, punctual, high_quality, fast_response, friendly
-  NEGATIVE: overpriced, late, poor_quality, slow_response, rude
+Every review is put together from short sentences of the phrase bank below:
+    optional opener + 0-3 topic sentences + optional neutral sentence
+    + optional closer
+Only the topic sentences give labels. Openers, closers and neutral
+sentences carry no category on purpose: the model has to learn that
+"Shume mire!" or "Erdhi per bojlerin" alone is not one of the 10 categories.
 
-Output: training_reviews.csv  (columns: text, sentiment, labels)
-        labels = pipe-separated category list, e.g. "punctual|high_quality"
+Run from backend/:   python3 -m ml.generate_data
+Output:              ml/training_reviews.csv   (columns: text, labels)
+                     labels = categories joined with "|", e.g. "punctual|rude"
 """
 import csv
+import os
 import random
 
-random.seed(42)
+from ml.common import TOPICS
 
-CATEGORIES = {
-    # ---------------- POSITIVE ----------------
-    "price_fair": [
-        "good price",
-        "cheap and good",
-        "the price is right",
-        "fair price for good work",
-        "the price was very fair",
-        "great value for money",
-        "charged exactly what was quoted, no surprises",
-        "very reasonable price for the work done",
-        "affordable and honest pricing",
-        "the cost was lower than I expected",
-        "fair quote and stuck to it",
-        "didn't overcharge me at all, honest guy",
-        "best price I could find for this job",
-        "transparent pricing from the start",
-    ],
-    "punctual": [
-        "on time",
-        "right on time",
-        "always punctual",
-        "arrived exactly on time",
-        "he was punctual and ready to work",
-        "showed up right when he said he would",
-        "came even a few minutes early",
-        "always on time on both days",
-        "very punctual, respected my schedule",
-        "was there at 8 sharp as agreed",
-        "finished the job within the promised time",
-        "kept to the agreed schedule perfectly",
-    ],
-    "high_quality": [
-        "the work quality is really good",
-        "solid quality work",
-        "his work is really good",
-        "fixed everything perfectly",
-        "solid work",
-        "quality is top",
-        "great quality work",
-        "did a quality job",
-        "excellent quality",
-        "amazing work, really well done",
-        "the work is very good",
-        "good quality and durable",
-        "perfect job",
-        "outstanding work on my bathroom",
-        "the quality of the work is excellent",
-        "flawless workmanship, everything works perfectly",
-        "very professional result, looks amazing",
-        "top quality job, no issues since",
-        "the repair was done perfectly",
-        "clean and precise work, real craftsmanship",
-        "everything was installed properly and works great",
-        "attention to detail was impressive",
-        "solid work that will last for years",
-        "left everything clean and tidy after finishing",
-    ],
-    "fast_response": [
-        "quick response",
-        "fast reply",
-        "responds fast",
-        "very responsive",
-        "replied to my request within minutes",
-        "very quick to respond to my messages",
-        "answered immediately and came the same day",
-        "got back to me right away",
-        "super fast communication throughout",
-        "responded quickly and scheduled the visit fast",
-        "instant reply when I contacted him",
-        "same day service, incredibly fast",
-    ],
-    "friendly": [
-        "very friendly the whole time",
-        "nice guy",
-        "nice and friendly",
-        "super friendly",
-        "kind person",
-        "polite and helpful",
-        "very friendly and polite",
-        "such a kind and respectful person",
-        "explained everything patiently and nicely",
-        "pleasant to deal with, great attitude",
-        "courteous and professional in every way",
-        "made me feel comfortable, very nice guy",
-        "friendly, honest and easy to talk to",
-        "treated my home with respect, lovely person",
-    ],
-    # ---------------- NEGATIVE ----------------
-    "overpriced": [
-        "too expensive",
-        "way too expensive for what he did",
-        "very expensive",
-        "the bill was huge",
-        "expensive and not worth it",
-        "way too expensive for what he did",
-        "charged much more than the original quote",
-        "the price was a complete rip off",
-        "added hidden costs at the end",
-        "overpriced for such a simple job",
-        "demanded extra money for no reason",
-        "final bill was double the estimate",
-        "not worth the money at all",
-        "his prices are absurdly high",
-    ],
-    "late": [
-        "came very late",
-        "he was late",
-        "arrived late without any excuse",
-        "hours late",
-        "showed up two hours late",
-        "was late both days without warning",
-        "never arrived at the agreed time",
-        "kept me waiting all morning",
-        "postponed twice and then came late anyway",
-        "did not respect the schedule at all",
-        "the job took twice as long as promised",
-        "missed the appointment completely",
-        "always late, wasted my whole day",
-    ],
-    "poor_quality": [
-        "left a small mess",
-        "sloppy work",
-        "bad quality",
-        "bad work",
-        "the work was awful",
-        "low quality job",
-        "did a horrible job",
-        "the work quality was terrible",
-        "sloppy job, it broke again after a week",
-        "left a mess and the repair failed",
-        "very unprofessional result, had to redo it",
-        "the installation was done wrong",
-        "poor workmanship, crooked and leaking",
-        "cheap materials and careless work",
-        "damaged my wall while working",
-        "the problem came back two days later",
-        "had to hire someone else to fix his mistakes",
-    ],
-    "slow_response": [
-        "response time could be faster",
-        "communication was slow",
-        "took long to get back to me",
-        "slow to reply",
-        "takes forever to answer",
-        "not responsive at all",
-        "took days to answer my messages",
-        "never replies, impossible to reach",
-        "ignored my calls for a week",
-        "extremely slow communication",
-        "had to chase him constantly for updates",
-        "stopped responding after the first visit",
-        "waited forever just to get a quote",
-        "communication was painfully slow",
-    ],
-    "rude": [
-        "quite rude when I asked questions",
-        "got rude with me",
-        "he was very rude",
-        "so rude to me",
-        "rude and unprofessional behavior",
-        "had a bad attitude",
-        "was really rude on the phone",
-        "such a rude person",
-        "very rude and dismissive",
-        "was arrogant and talked down to me",
-        "unfriendly attitude the whole time",
-        "got aggressive when I asked questions",
-        "disrespectful towards me and my home",
-        "impolite and impatient with everything",
-        "yelled at me when I pointed out a mistake",
-        "zero manners, very unpleasant person",
-    ],
+random.seed(42)
+N_REVIEWS = 3000
+OUT = os.path.join(os.path.dirname(__file__), "training_reviews.csv")
+
+# topic -> (sentences saying it is good, sentences saying it is bad)
+PHRASES = {
+    "price": ([
+        "Çmimi ishte i drejtë.",
+        "Çmim i arsyeshëm.",
+        "Çmim shumë i mirë për punën që bëri.",
+        "Mori aq sa kishim lënë.",
+        "Nuk kërkoi asnjë lek më shumë.",
+        "Pagesa ishte korrekte.",
+        "I lirë krahasuar me të tjerët.",
+        "Më doli më lirë se sa e prisja.",
+        "Ia vlente çdo lek.",
+        "Çmimi ishte i ndershëm.",
+        "Nuk ishte i shtrenjtë.",
+        "S'na mori shumë para.",
+        "Oferta ishte e qartë që në fillim dhe e mbajti.",
+        "Çmim i mirë fort.",
+        "Na bëri edhe një zbritje.",
+        "Pagesë e drejtë, pa surpriza.",
+        "Çmimi qe në rregull.",
+        "Asht i lirë dhe korrekt me paret.",
+        "Materialet i llogariti me çmimin e dyqanit.",
+        "Nuk na e fryu çmimin.",
+        "Korrekt me lekët.",
+        "Çmim i volitshëm.",
+    ], [
+        "Shumë i shtrenjtë.",
+        "Çmimi ishte tepër i lartë.",
+        "Kërkoi shumë para për një punë të vogël.",
+        "Në fund kërkoi më shumë se sa kishim folur.",
+        "Na mori para shtesë pa na pyetur.",
+        "Çmim i fryrë.",
+        "Nuk ia vlente aq para.",
+        "Pagova dyfish nga sa duhej.",
+        "Shtrenjtë fort për atë që bëri.",
+        "Na faturoi edhe gjëra që nuk i bëri.",
+        "Çmimi ndryshoi kur mbaroi puna.",
+        "E paguam shumë shtrenjtë.",
+        "Nuk ishte aspak i lirë.",
+        "Kërkoi 10 mijë lekë për gjysmë ore punë.",
+        "Çmimi s'ishte i drejtë.",
+        "Tepër para për kaq pak punë.",
+        "Na vodhi me çmimin.",
+        "Ma futi kot me paret.",
+        "I kushtueshëm pa arsye.",
+        "Na shtoi para për materiale që s'i pamë.",
+        "Çmim i kripur.",
+    ]),
+    "punctuality": ([
+        "Erdhi në kohë.",
+        "Erdhi saktë në orën e caktuar.",
+        "Ishte i përpiktë.",
+        "Shumë i saktë me orarin.",
+        "Erdhi edhe pak minuta para orës.",
+        "Nuk u vonua fare.",
+        "Pa asnjë minutë vonesë.",
+        "Mbajti fjalën për orarin.",
+        "E mbaroi punën brenda afatit.",
+        "Erdhi në orën që u morëm vesh.",
+        "Respektoi orarin e lënë.",
+        "Gjithmonë në orar.",
+        "Fiks në kohë.",
+        "Ishte aty në orën tetë siç tha.",
+        "E përfundoi në ditën që premtoi.",
+        "Nuk na la me pritë.",
+        "Asnjëherë s'u vonua.",
+        "Erdh në orar.",
+        "E përpiktë dhe e saktë.",
+    ], [
+        "U vonua shumë.",
+        "Erdhi me vonesë.",
+        "Erdhi dy orë më vonë.",
+        "Na la të prisnim gjithë ditën.",
+        "Nuk erdhi në kohë.",
+        "Vonesë e madhe pa lajmëruar.",
+        "E shtyu disa herë takimin.",
+        "Tha që vjen në dhjetë dhe erdhi në drekë.",
+        "Nuk e mbajti orarin.",
+        "Puna zgjati shumë më tepër se sa tha.",
+        "Nuk e mbaroi në afat.",
+        "Gjithmonë me vonesë.",
+        "Nuk erdhi fare në ditën e caktuar.",
+        "Pritëm me orë të tëra.",
+        "I papërpiktë me orarin.",
+        "U vonua pa dhënë asnjë shpjegim.",
+        "Erdhi tre ditë më vonë.",
+        "Na la me pritë.",
+        "Tha që vjen nesër, por erdhi pas disa ditësh.",
+        "Vonoi gati një orë.",
+        "Vonoi pa lajmëruar.",
+    ]),
+    "quality": ([
+        "Punë shumë e mirë.",
+        "Punë e pastër.",
+        "Punoi me shumë kujdes.",
+        "Gjithçka funksionon perfekt.",
+        "Punë profesionale.",
+        "E zgjidhi problemin që herën e parë.",
+        "Mjeshtër i vërtetë.",
+        "Puna doli shumë e bukur.",
+        "Cilësi e lartë.",
+        "E dinte mirë zanatin.",
+        "Gjithçka u bë si duhet.",
+        "Asnjë problem pas punës.",
+        "Punë e mirë fort.",
+        "Rezultati ishte i shkëlqyer.",
+        "E gjeti defektin menjëherë.",
+        "Pastroi pas vetes dhe gjithçka punon.",
+        "Punë cilësore.",
+        "Nuk ka më asnjë rrjedhje.",
+        "I zoti në punën e tij.",
+        "Nuk kemi pasur asnjë problem që atëherë.",
+    ], [
+        "Punë e keqe.",
+        "Puna u bë keq.",
+        "Problemi u përsërit pas disa ditësh.",
+        "Nuk e rregulloi siç duhet.",
+        "Punë e nxituar dhe e pakujdesshme.",
+        "La pluhur dhe mbeturina kudo.",
+        "Prapë kemi të njëjtin problem.",
+        "U desh të thërrisnim dikë tjetër.",
+        "Nuk dinte çfarë bënte.",
+        "Punë e dobët.",
+        "Prishi më shumë se sa rregulloi.",
+        "Defekti nuk u zgjidh.",
+        "Cilësi shumë e ulët.",
+        "Gjithçka doli shtrembër.",
+        "Nuk funksionon ende.",
+        "Punë amatore.",
+        "Iku pa e mbaruar punën.",
+        "Pas një jave u prish prapë.",
+        "Nuk ishte punë profesionale.",
+    ]),
+    "response": ([
+        "U përgjigj shpejt.",
+        "Më ktheu përgjigje brenda pak minutash.",
+        "Erdhi po atë ditë që e thirra.",
+        "Reagoi menjëherë.",
+        "U përgjigj menjëherë në mesazh.",
+        "E hapi telefonin që në herën e parë.",
+        "Shumë i shpejtë në komunikim.",
+        "Brenda një ore ishte këtu.",
+        "Erdhi të nesërmen në mëngjes pasi i shkrova.",
+        "Gjithmonë i gatshëm kur e thërrisja.",
+        "Ktheu përgjigje edhe në darkë vonë.",
+        "Komunikim i shpejtë dhe i qartë.",
+        "Erdhi menjëherë për urgjencën.",
+        "Nuk na la pa përgjigje.",
+        "Reagim i shpejtë.",
+        "Ma ktheu telefonin pas pak minutash.",
+    ], [
+        "U përgjigj shumë vonë.",
+        "Nuk përgjigjej në telefon.",
+        "Mezi e gjeta në telefon.",
+        "Nuk ktheu përgjigje për disa ditë.",
+        "Mesazhet i linte pa përgjigje.",
+        "Iu deshën dy ditë për të më shkruar.",
+        "Komunikim shumë i ngadaltë.",
+        "E thirra disa herë dhe nuk ma ktheu.",
+        "Shumë vështirë për ta kapur.",
+        "Nuk reagoi fare.",
+        "Pritëm një javë për një përgjigje.",
+        "Asnjëherë nuk e hapte telefonin.",
+        "Ofertën e dërgoi pas shumë ditësh.",
+        "Nuk ishte i shpejtë në përgjigje.",
+        "Mesazhin ma lexoi dhe s'u përgjigj.",
+    ]),
+    "manner": ([
+        "Shumë i sjellshëm.",
+        "Njeri shumë i mirë.",
+        "I qetë dhe i durueshëm.",
+        "Na shpjegoi gjithçka me durim.",
+        "Shumë miqësor.",
+        "Na foli me respekt.",
+        "I edukuar dhe korrekt.",
+        "Djalë fort i mirë.",
+        "I buzëqeshur dhe i dashur.",
+        "U soll shumë mirë me fëmijët.",
+        "Na dha edhe këshilla të dobishme.",
+        "I respektueshëm me të moshuarit.",
+        "E sjellshme dhe shumë e mirë.",
+        "Nuk ishte aspak i vrazhdë.",
+        "Mirësjellje e rrallë.",
+        "Na shpjegoi qartë çfarë duhej bërë.",
+    ], [
+        "Shumë i vrazhdë.",
+        "I pasjellshëm.",
+        "Foli ashpër.",
+        "Na bërtiti.",
+        "Nuk kishte fare durim.",
+        "Sillej keq me ne.",
+        "U nevrikos pa arsye.",
+        "Arrogant dhe i pasjellshëm.",
+        "Foli me zë të lartë.",
+        "Nuk na respektoi.",
+        "Tallej kur e pyesnim.",
+        "Nuk ishte i sjellshëm.",
+        "I ftohtë dhe pa respekt.",
+        "Përdori fjalë të rënda.",
+        "Sjellje shumë e keqe.",
+    ]),
 }
 
-POSITIVE = ["price_fair", "punctual", "high_quality", "fast_response", "friendly"]
-NEGATIVE = ["overpriced", "late", "poor_quality", "slow_response", "rude"]
+# sentences about the job itself: no opinion, so no category
+NEUTRAL = [
+    "Erdhi për të ndërruar bojlerin.",
+    "E thirra për një problem me rrymën.",
+    "Kishim një rrjedhje te lavamani.",
+    "Punoi në banjë dhe në kuzhinë.",
+    "Çmimin e caktuam në telefon.",
+    "I dërgova foto të problemit në mesazh.",
+    "Puna zgjati rreth dy orë.",
+    "Ndërroi prizat dhe çelësat e dritave.",
+    "Erdhi bashkë me një ndihmës.",
+    "Materialet i blemë ne.",
+    "Pagesën e bëmë me para në dorë.",
+    "Lyejti dy dhoma.",
+    "Montoi kondicionerin në dhomën e gjumit.",
+    "E gjetëm në NextJob.",
+    "Ishte hera e parë që e thërrisja.",
+    "Riparoi derën e ballkonit.",
+    "Puna ishte në katin e katërt.",
+    "Erdhi të shtunën.",
+]
 
-OPENERS_POS = ["", "Highly recommend. ", "Great experience. ", "Very satisfied. ",
-               "Would hire again. ", "Excellent worker. ", "Really happy with this. "]
-OPENERS_NEG = ["", "Avoid this worker. ", "Very disappointed. ", "Bad experience. ",
-               "Would not recommend. ", "Terrible service. ", "Not happy at all. "]
-CONNECTORS = [" and ", ". Also ", ", plus ", ". On top of that ", " — "]
-MIXED_TURNS = [". However ", ". Unfortunately ", ", but ", ". The downside: ",
-               ". Sadly "]
-
-
-def make_review(cats):
-    """Compose one review text from 1-3 category phrase snippets."""
-    pos = [c for c in cats if c in POSITIVE]
-    neg = [c for c in cats if c in NEGATIVE]
-    parts_pos = [random.choice(CATEGORIES[c]) for c in pos]
-    parts_neg = [random.choice(CATEGORIES[c]) for c in neg]
-
-    def join(parts):
-        text = parts[0]
-        for p in parts[1:]:
-            text += random.choice(CONNECTORS) + p
-        return text
-
-    if pos and neg:  # mixed review
-        text = random.choice(OPENERS_POS) + join(parts_pos) \
-             + random.choice(MIXED_TURNS) + join(parts_neg)
-        sentiment = "mixed"
-    elif pos:
-        text = random.choice(OPENERS_POS) + join(parts_pos)
-        sentiment = "positive"
-    else:
-        text = random.choice(OPENERS_NEG) + join(parts_neg)
-        sentiment = "negative"
-
-    text = text[0].upper() + text[1:]
-    if not text.endswith("."):
-        text += "."
-    return text, sentiment
+# general mood, no category
+OPENERS = {
+    "good": ["Shumë i kënaqur.", "Përvojë e mirë.", "Shumë mirë!", "Super!",
+             "Bravo!", "Jam shumë e kënaqur.", "Gjithçka në rregull."],
+    "bad":  ["Zhgënjim.", "Përvojë e keqe.", "Nuk jam i kënaqur.",
+             "Keq fare.", "Nuk e prisja këtë."],
+}
+CLOSERS = {
+    "good": ["E rekomandoj!", "Do ta thërras prapë.", "Faleminderit!",
+             "Ju faleminderit për punën.", "Shumë faleminderit."],
+    "bad":  ["Nuk e rekomandoj.", "Nuk do ta thërras më.",
+             "Kujdes me këtë.", "Mos e thirrni."],
+}
 
 
-def main(n_samples=800, out="training_reviews.csv"):
-    rows = []
-    all_cats = list(CATEGORIES)
-    for _ in range(n_samples):
-        r = random.random()
-        if r < 0.40:                       # single category
-            cats = random.sample(all_cats, 1)
-        elif r < 0.75:                     # two, same polarity
-            pool = POSITIVE if random.random() < 0.5 else NEGATIVE
-            cats = random.sample(pool, 2)
-        elif r < 0.90:                     # three, same polarity
-            pool = POSITIVE if random.random() < 0.5 else NEGATIVE
-            cats = random.sample(pool, 3)
-        else:                              # mixed polarity
-            cats = random.sample(POSITIVE, 1) + random.sample(NEGATIVE, 1)
-        text, sentiment = make_review(cats)
-        rows.append((text, sentiment, "|".join(sorted(cats))))
+def strip_end(s):
+    return s.rstrip(".!")
 
-    with open(out, "w", newline="", encoding="utf-8") as f:
+
+def join(parts):
+    """Join sentences the way people write: ". ", ", ", " dhe " or " por "."""
+    text = strip_end(parts[0][0])
+    for (sent, mood), (_, prev_mood) in zip(parts[1:], parts):
+        if mood and prev_mood and mood != prev_mood:
+            sep = random.choice([". ", ", por ", " por "])
+        else:
+            sep = random.choice([". ", ". ", ", ", " dhe "])
+        text += sep + strip_end(sent)
+    return text + random.choice([".", ".", "!", ""])
+
+
+def make_review():
+    mood = random.choices(["good", "bad", "mixed"], weights=[60, 25, 15])[0]
+    n_topics = random.choices([0, 1, 2, 3], weights=[12, 38, 33, 17])[0]
+
+    parts, labels = [], []
+    for topic in random.sample(list(TOPICS), n_topics):
+        if mood == "mixed":
+            side = random.choice(["good", "bad"])
+        else:
+            side = mood if random.random() < 0.9 else ("bad" if mood == "good" else "good")
+        good, bad = PHRASES[topic]
+        parts.append((random.choice(good if side == "good" else bad), side))
+        labels.append(TOPICS[topic][0 if side == "good" else 1])
+
+    tone = mood if mood != "mixed" else random.choice(["good", "bad"])
+    if random.random() < 0.25:
+        parts.insert(random.randint(0, len(parts)), (random.choice(NEUTRAL), None))
+    if random.random() < 0.4 or not parts:
+        parts.insert(0, (random.choice(OPENERS[tone]), tone))
+    if random.random() < 0.4:
+        parts.append((random.choice(CLOSERS[tone]), tone))
+    return join(parts), "|".join(sorted(labels))
+
+
+def main():
+    with open(OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["text", "sentiment", "labels"])
-        w.writerows(rows)
-    print(f"wrote {len(rows)} samples to {out}")
+        w.writerow(["text", "labels"])
+        for _ in range(N_REVIEWS):
+            w.writerow(make_review())
+    print(f"{N_REVIEWS} reviews written to {OUT}")
 
 
 if __name__ == "__main__":
