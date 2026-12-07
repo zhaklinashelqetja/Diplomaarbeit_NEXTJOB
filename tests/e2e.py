@@ -127,9 +127,12 @@ s, b = call("PUT", f"/api/problems/{pid}/start", tn); check("start", s == 200)
 s, b = call("POST", f"/api/problems/{pid}/review", tg, json={"rating": 5}); check("review before complete 400", s == 400)
 s, b = call("PUT", f"/api/problems/{pid}/complete", tg); check("complete", s == 200)
 s, b = call("POST", f"/api/problems/{pid}/review", tg, json={"rating": 9}); check("rating range", s == 400)
-s, b = call("POST", f"/api/problems/{pid}/review", tg, json={"rating": 5, "text": "Erdhi shpejt, punë e pastër."}); check("review", s == 201, b)
+s, b = call("POST", f"/api/problems/{pid}/review", tg, json={"rating": 5, "text": "Erdhi në kohë dhe punoi shumë pastër."}); check("review", s == 201, b)
 s, b = call("POST", f"/api/problems/{pid}/review", tg, json={"rating": 5}); check("review twice 400", s == 400)
 s, b = call("GET", f"/api/workers/{my_id}"); check("review on profile", b["review_count"] == 1 and float(b["avg_rating"]) == 5)
+s, b = call("GET", f"/api/analysis/workers/{my_id}")
+check("new review analyzed automatically", s == 200 and b["sentiment"]["analyzed_reviews"] == 1
+      and {c["category"] for c in b["strengths"]} == {"punctual", "high_quality"} and b["weaknesses"] == [], b)
 # cancel + photos
 s, b = call("POST", "/api/problems", tg, json={"category_id": 2, "neighborhood_id": 1, "title": "Priza", "description": "x", "contact_phone": "1"}); p2 = b["problem_id"]
 png = b"\x89PNG\r\n\x1a\n" + b"0" * 30
@@ -160,10 +163,26 @@ s, b = call("PUT", f"/api/admin/users/{my_id}/deactivate", admin); check("deacti
 s, b = call("GET", "/api/auth/me", tn); check("deactivated -> 401", s == 401)
 s, b = call("PUT", f"/api/admin/users/{my_id}/activate", admin); check("activate", s == 200)
 
-# --- analysis (model works, Albanian quality comes after retraining)
-s, b = call("POST", "/api/analysis/preview", tg, json={"text": "Very fast and friendly, fair price"}); check("analysis preview", s == 200 and "sentiment" in b, b)
-s, b = call("POST", "/api/analysis/run", admin); check("analysis run", s == 200 and b["analyzed"] >= 100, b)
-s, b = call("GET", "/api/analysis/workers/2"); check("analysis worker", s == 200 and "strengths" in b)
+# --- review analysis (Albanian model 2.0)
+s, b = call("POST", "/api/analysis/preview", tg, json={"text": "Erdhi me dy orë vonesë dhe foli ashpër."})
+check("preview: late + rude", s == 200 and {c["category"] for c in b["categories"]} == {"late", "rude"} and b["sentiment"] == "negative", b)
+s, b = call("POST", "/api/analysis/preview", tg, json={"text": "Nuk ishte i shtrenjtë, por u vonua."})
+check("preview: negation + mixed", {c["category"] for c in b["categories"]} == {"price_fair", "late"} and b["sentiment"] == "mixed", b)
+s, b = call("POST", "/api/analysis/preview", tg, json={"text": "Faleminderit!", "rating": 5})
+check("preview: no category -> stars", b["categories"] == [] and b["sentiment"] == "positive" and b["model_version"] == "2.0", b)
+s, b = call("POST", "/api/analysis/preview", tg, json={"text": "ok", "rating": 9}); check("preview bad rating 400", s == 400)
+s, b = call("POST", "/api/analysis/preview", tg, json={}); check("preview no text 400", s == 400)
+s, b = call("POST", "/api/analysis/run", tg); check("run admin only", s == 403)
+s, b = call("POST", "/api/analysis/run", admin); check("run: the 100 seed reviews", s == 200 and b["analyzed"] == 100, b)
+s, b = call("POST", "/api/analysis/run", admin); check("run again: nothing left", b["analyzed"] == 0, b)
+s, b = call("GET", "/api/analysis/reviews/7", tg)
+check("stored analysis", s == 200 and {c["category"] for c in b["categories"]} == {"overpriced", "slow_response"}
+      and b["sentiment"] == "negative" and b["model_version"] == "2.0", b)
+s, b = call("GET", "/api/analysis/workers/5"); w5 = call("GET", "/api/workers/5")[1]
+check("fake reviews not in strengths", b["sentiment"]["analyzed_reviews"] == w5["review_count"], (b["sentiment"], w5["review_count"]))
+s, b = call("GET", "/api/admin/stats", admin); rs = b["review_sentiment"]
+check("admin stats: review sentiment", rs["analyzed_reviews"] > 90 and rs["positive"] + rs["negative"] + rs["mixed"] + rs["neutral"] == rs["analyzed_reviews"], rs)
+check("admin stats: review categories", len(b["review_categories"]) == 10 and {"category", "polarity", "total_mentions"} <= set(b["review_categories"][0]), b["review_categories"][:1])
 
 # --- timestamps are UTC (API says "GMT" -> must really be GMT)
 from datetime import datetime, timezone

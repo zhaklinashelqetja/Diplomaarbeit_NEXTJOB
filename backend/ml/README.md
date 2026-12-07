@@ -1,60 +1,102 @@
-# NextJob — Review Analysis (Data-Science Module)
+# NextJob - Review analysis (Data-Science module)
 
-Semantisches Bewertungssystem: TF-IDF + Logistic Regression, trained on a
-synthetic labeled dataset. Detects overall sentiment (positive / negative /
-mixed) and 10 categories per review:
+Finds out what an Albanian review talks about. There are 10 categories,
+5 good and 5 bad, one pair per topic:
 
-| Positive       | Negative      |
-|----------------|---------------|
-| price_fair     | overpriced    |
-| punctual       | late          |
-| high_quality   | poor_quality  |
-| fast_response  | slow_response |
-| friendly       | rude          |
+| Topic       | Good           | Bad            |
+|-------------|----------------|----------------|
+| price       | price_fair     | overpriced     |
+| punctuality | punctual       | late           |
+| quality     | high_quality   | poor_quality   |
+| response    | fast_response  | slow_response  |
+| manner      | friendly       | rude           |
 
-Test metrics (hold-out 20%): sentiment accuracy ~0.94, category micro-F1 ~0.94.
+Every new review is analyzed automatically right after it is saved
+(`POST /api/problems/<id>/review`). If the analysis fails, the review is
+still saved and `POST /api/analysis/run` analyzes it later.
 
-## Contents
+## How it works
+
+```
+"S'ishte i shtrenjtë, por u vonua."
+   │  clean():  lowercase, ë→e, ç→c, words after "nuk/s'/jo/as/pa" get "neg_"
+   ▼
+"s neg_ishte neg_i neg_shtrenjte por u vonua"
+   │  TF-IDF: words + word pairs   ("neg_shtrenjte", "u vonua")
+   │        + 2-5 letter pieces    ("vonu", "vones" → also catches "vonoi", "vonesë", typos)
+   ▼
+5 logistic regressions, one per topic, each answers  none / good / bad
+   ▼
+price: good → price_fair      punctuality: bad → late      (others: none)
+```
+
+- **One model, 5 questions.** Each topic can only be good, bad or not
+  mentioned, so a review can never be "punctual" and "late" at once.
+- **Overall sentiment** is not a second model. It follows from the
+  categories: only good → positive, only bad → negative, both → mixed.
+  Nothing found (e.g. "Faleminderit!") → the stars decide (4-5 positive,
+  1-2 negative, 3 neutral).
+- **Negation:** the "neg_" marking is the method of Pang, Lee &
+  Vaithyanathan (2002). Without it the model got 4 of 14 negated test
+  sentences right, with it 12 of 14.
+- **German reviews** are analyzed through their Albanian translation
+  (`review_text_translations.sq`) when there is one.
+- **Fake reviews** (`reviews.is_flagged`) stay out of strengths,
+  weaknesses and the admin statistics.
+
+## Files
+
 ```
 ml/
-  generate_data.py      builds training_reviews.csv (800 labeled samples)
-  train_model.py        trains + evaluates both models, saves to ml/models/
-  analyzer.py           runtime analysis: analyze_review(text) -> dict
-  batch_analyze.py      analyze all unanalyzed reviews from the command line
-  training_reviews.csv  the dataset
-  models/               trained joblib models
-routes/analysis_routes.py   Flask blueprint /api/analysis/* (registered in app.py)
-database/02_review_analysis.sql   2 tables + 3 views
+  common.py              the 10 categories, clean(), predict(): used by training AND the API
+  generate_data.py       Albanian phrase bank -> training_reviews.csv (3000 reviews)
+  train_model.py         trains, tests, writes models/review_model.joblib + evaluation.md
+  analyzer.py            analyze_review(text, rating) for the API
+  batch_analyze.py       same as POST /api/analysis/run, from the command line
+  training_reviews.csv   generated training data
+  test_reviews.csv       65 reviews written separately, never used for training
+  seed_reviews.csv       the 100 seed reviews with their labels
+  evaluation.md          results per category (for the documentation)
+  models/review_model.joblib
+routes/analysis_routes.py          /api/analysis/*
+database/02_review_analysis.sql    2 tables + 3 views
 ```
 
-The models were trained with scikit-learn 1.8.0, so requirements.txt pins
-that version. After retraining, the pin can be raised to the new version.
+## Results
 
-## API
-```
-POST /api/analysis/preview          {"text": "..."}  -> analysis, nothing stored (login)
-GET  /api/analysis/reviews/<id>     stored result (login)
-GET  /api/analysis/workers/<id>     strengths/weaknesses + sentiment (public)
-POST /api/analysis/reviews/<id>     analyze + store one review (admin)
-POST /api/analysis/run              analyze all unanalyzed reviews (admin)
-```
+See `evaluation.md`: precision, recall and F1 per category on the test set
+and on the seed reviews, plus the strongest words per category
+(why the model decides what it decides).
 
-## Nice DataGrip demo queries
-```sql
-SELECT * FROM v_worker_sentiment;
-SELECT * FROM v_worker_category_scores WHERE worker_id = 1;
-SELECT * FROM v_platform_category_stats;
-```
+The seed number is too optimistic: the seed reviews were used while
+building the phrase bank. The test set number is the honest one.
 
 ## Retraining
-```bash
-cd ml && python3 generate_data.py && python3 train_model.py
-```
-`train_model.py` also prints the top indicator words per category —
-use that in the documentation (explainability of the model).
 
-## Known limitation (for the docs)
-Trained on synthetic English data; sentences whose polarity depends on
-context (e.g. "Poor quality." as standalone fragment after positive words)
-can be misclassified. Threshold for category detection: 0.5
-(ml/analyzer.py -> CATEGORY_THRESHOLD).
+From `backend/`:
+
+```bash
+python3 -m ml.generate_data    # after changing the phrase bank
+python3 -m ml.train_model      # prints the results, writes evaluation.md
+```
+
+Then raise `MODEL_VERSION` in `analyzer.py`, restart the API and call
+`POST /api/analysis/run`: it re-analyzes every review with an older result.
+
+The model must be trained with the scikit-learn version in
+`requirements.txt` (1.8.0), the same one the server runs.
+
+## Known limits (for the documentation)
+
+- The training reviews are generated from a phrase bank, and the test
+  reviews were written by the same people. Real customers will write in
+  ways neither file has, so the real accuracy will be lower. Best next
+  step: label real reviews as they come in and add them to the training data.
+- Describing a defect without judging it ("bojleri prapë pikon",
+  "kondicioneri nuk ftoh") is often missed: the model learned how people
+  judge work, not every way a device can break.
+- The word "punë" leans towards high_quality, so a short negative sentence
+  about the work can be read as positive.
+- Comparisons ("shtrenjtë krahasuar me të tjerët") can confuse the model.
+- The negation rule is simple: it covers the next 4 words and stops at
+  punctuation, "por", "dhe" and "sepse".

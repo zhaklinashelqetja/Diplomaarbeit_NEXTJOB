@@ -211,7 +211,7 @@ const ENDPOINTS = [
   { g: "Problems", m: "POST", p: "/api/problems/{problem_id}/offers", a: "worker", s: "Send an offer", d: "✉ Email must be confirmed first, otherwise 403 <code>email_unverified</code>. Checked in <code>sp_make_offer</code>: problem open, not your own, only one offer per worker.", path: { problem_id: 140 }, body: { price: 3500, message: "Mund të vij sot pas orës 17." } },
   { g: "Problems", m: "PUT", p: "/api/problems/{problem_id}/start", a: "login", s: "assigned → in_progress", d: "Customer or assigned worker.", path: { problem_id: 140 } },
   { g: "Problems", m: "PUT", p: "/api/problems/{problem_id}/complete", a: "login", s: "Mark as completed (owner)", path: { problem_id: 140 } },
-  { g: "Problems", m: "POST", p: "/api/problems/{problem_id}/review", a: "login", s: "Review the worker (owner)", d: "Only after completion, once per job. rating 1–5.", path: { problem_id: 140 }, body: { rating: 5, text: "Erdhi në kohë dhe punoi pastër." } },
+  { g: "Problems", m: "POST", p: "/api/problems/{problem_id}/review", a: "login", s: "Review the worker (owner)", d: "Only after completion, once per job. rating 1–5. The text is analyzed right away (Review analysis).", path: { problem_id: 140 }, body: { rating: 5, text: "Erdhi në kohë dhe punoi pastër." } },
 
   // ---- Offers
   { g: "Offers", m: "PUT", p: "/api/offers/{offer_id}/accept", a: "login", s: "Accept an offer (problem owner)", d: "Assigns the worker and rejects all other offers (<code>sp_accept_offer</code>).", path: { offer_id: 1 } },
@@ -239,14 +239,14 @@ const ENDPOINTS = [
     body: { message: "Kam nevojë për një hidraulik në Rus, kush është më i miri?", conversation_id: null } },
 
   // ---- Review analysis
-  { g: "Review analysis", m: "POST", p: "/api/analysis/preview", a: "login", s: "Analyze any text (nothing saved)", body: { text: "Erdhi shpejt, çmim i drejtë, shumë i sjellshëm." } },
+  { g: "Review analysis", m: "POST", p: "/api/analysis/preview", a: "login", s: "Analyze any text (nothing saved)", d: "Albanian model: finds the 10 categories (price_fair/overpriced, punctual/late, high_quality/poor_quality, fast_response/slow_response, friendly/rude). Optional rating 1–5 decides the sentiment when no category is found.", body: { text: "Erdhi në kohë, por çmimi ishte i kripur.", rating: 3 } },
   { g: "Review analysis", m: "GET", p: "/api/analysis/workers/{worker_id}", a: "public", s: "Worker strengths & weaknesses", path: { worker_id: 2 } },
   { g: "Review analysis", m: "GET", p: "/api/analysis/reviews/{review_id}", a: "login", s: "Stored analysis of one review", path: { review_id: 1 } },
   { g: "Review analysis", m: "POST", p: "/api/analysis/reviews/{review_id}", a: "admin", s: "Analyze one review + save", path: { review_id: 1 } },
-  { g: "Review analysis", m: "POST", p: "/api/analysis/run", a: "admin", s: "Analyze all reviews without a result" },
+  { g: "Review analysis", m: "POST", p: "/api/analysis/run", a: "admin", s: "Analyze all reviews without a current result", d: "Reviews without a result or with a result from an older model version. New reviews are analyzed automatically." },
 
   // ---- Admin
-  { g: "Admin", m: "GET", p: "/api/admin/stats", a: "admin", s: "Dashboard numbers", d: "total_users, active_jobs, total_offers, reported_content + demand per category / neighborhood, searches, growth, jobs per month, top problems & workers." },
+  { g: "Admin", m: "GET", p: "/api/admin/stats", a: "admin", s: "Dashboard numbers", d: "total_users, active_jobs, total_offers, reported_content + demand per category / neighborhood, searches, growth, jobs per month, top problems & workers, review_sentiment and review_categories (fake-flagged reviews left out)." },
   { g: "Admin", m: "GET", p: "/api/admin/stats/jobs-per-month", a: "admin", s: "Posted / completed / cancelled per month" },
   { g: "Admin", m: "POST", p: "/api/admin/reviews/detect-fakes", a: "admin", s: "Run fake-review detection", d: "Flags duplicates, 3+ reviews from one customer for one worker, and review bursts. Returns all flagged reviews." },
   { g: "Admin", m: "PUT", p: "/api/admin/users/{user_id}/deactivate", a: "admin", s: "Block a user", path: { user_id: 99 }, danger: true },

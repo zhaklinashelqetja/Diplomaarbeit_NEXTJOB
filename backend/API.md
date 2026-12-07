@@ -88,7 +88,7 @@ A **problem card** (lists, feed, saved) = `problem_id, title, budget, urgency, s
 | POST 👷✉ | `/problems/<id>/offers` | price, message? | 201 `{offer_id}` — `sp_make_offer` |
 | PUT 🔒 | `/problems/<id>/start` | – | assigned → in_progress |
 | PUT 🔒 | `/problems/<id>/complete` | – | → completed — `sp_complete_problem` |
-| POST 🔒 | `/problems/<id>/review` | rating 1–5, text? | 201 — `sp_leave_review` |
+| POST 🔒 | `/problems/<id>/review` | rating 1–5, text? | 201 — `sp_leave_review`; the review is analyzed right away (see Review analysis) |
 
 ## Offers
 | Method | Endpoint | Returns |
@@ -133,18 +133,28 @@ mail. The frontend page `/unsubscribe?token=…` must call `POST /email/unsubscr
 | POST 🔒 | `/chat` | message, conversation_id? | `{reply, extracted, conversation_id}` — every question + answer is saved in `ai_conversations` / `ai_messages`; send the `conversation_id` back to continue |
 
 ## Review analysis
-| Method | Endpoint | Returns |
-|---|---|---|
-| POST 🔒 | `/analysis/preview` | analyze any `text`, nothing saved |
-| GET | `/analysis/workers/<id>` | strengths / weaknesses + sentiment |
-| GET 🔒 | `/analysis/reviews/<id>` | stored analysis of one review |
-| POST 🛡 | `/analysis/reviews/<id>` | analyze + save one review |
-| POST 🛡 | `/analysis/run` | analyze every review without a result |
+Albanian model (`backend/ml/`, version 2.0). It finds which of the 10 categories a review
+talks about: `price_fair` / `overpriced`, `punctual` / `late`, `high_quality` / `poor_quality`,
+`fast_response` / `slow_response`, `friendly` / `rude`. The `sentiment` follows from them
+(only positive → positive, only negative → negative, both → mixed; none found → from the
+stars: 4–5 positive, 1–2 negative, 3 neutral). Every new review is analyzed automatically;
+German reviews are analyzed through their Albanian translation when there is one.
+Reviews flagged as fake are left out of strengths, weaknesses and statistics.
+
+Result: `{sentiment, sentiment_confidence, categories: [{category, polarity, score}], model_version}`
+
+| Method | Endpoint | Body | Returns |
+|---|---|---|---|
+| POST 🔒 | `/analysis/preview` | text, rating? | analysis of any text, nothing saved |
+| GET | `/analysis/workers/<id>` | – | `{sentiment, strengths, weaknesses}` |
+| GET 🔒 | `/analysis/reviews/<id>` | – | stored analysis of one review |
+| POST 🛡 | `/analysis/reviews/<id>` | – | analyze + save one review again |
+| POST 🛡 | `/analysis/run` | – | `{analyzed}` — every review without a result or with a result from an older model version |
 
 ## Admin
 | Method | Endpoint | Returns |
 |---|---|---|
-| GET 🛡 | `/admin/stats` | `total_users, active_jobs, total_offers, reported_content` + category_demand, neighborhood_demand, top_searches, registration_growth, jobs_per_month, top_problems, top_workers |
+| GET 🛡 | `/admin/stats` | `total_users, active_jobs, total_offers, reported_content` + category_demand, neighborhood_demand, top_searches, registration_growth, jobs_per_month, top_problems, top_workers, `review_sentiment` `{analyzed_reviews, positive, negative, mixed, neutral}`, `review_categories` `[{category, polarity, total_mentions, avg_score}]` |
 | GET 🛡 | `/admin/stats/jobs-per-month` | `[{month, posted, completed, cancelled}]` |
 | POST 🛡 | `/admin/reviews/detect-fakes` | runs `sp_detect_fake_reviews`, returns flagged reviews |
 | PUT 🛡 | `/admin/users/<id>/deactivate` · `/activate` | – |
