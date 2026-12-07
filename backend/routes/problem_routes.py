@@ -1,7 +1,8 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 
 from auth import login_required, optional_auth, verified_required, worker_required
 from db import call_proc, execute, fetch_all, fetch_one
+from routes.analysis_routes import analyze_and_store
 from routes.user_routes import save_image
 from translations import localize_row, localize_rows
 from translation_service import translate_text
@@ -286,4 +287,13 @@ def review_problem(problem_id):
         "AND review_text=%s",
         (translate_text(d.get("text")), problem_id,
          g.user["user_id"], d.get("text")))
+    # analyze it right away. If that fails the review stays saved and
+    # POST /api/analysis/run picks it up later
+    review_id = fetch_one("SELECT review_id FROM reviews WHERE problem_id=%s",
+                          (problem_id,))["review_id"]
+    try:
+        analyze_and_store(review_id)
+    except Exception:
+        current_app.logger.exception("Review analysis failed for review %s",
+                                     review_id)
     return jsonify({"reviewed": problem_id}), 201

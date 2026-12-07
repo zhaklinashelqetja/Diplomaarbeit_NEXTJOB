@@ -4,9 +4,12 @@
   POST /api/analysis/reviews/<id>   analyze one stored review + save   (admin)
   GET  /api/analysis/reviews/<id>   stored analysis of one review      (login)
   GET  /api/analysis/workers/<id>   strengths / weaknesses + sentiment (public)
-  POST /api/analysis/run            analyze every review without one   (admin)
+  POST /api/analysis/run            analyze every review without a
+                                    result from the current model      (admin)
 
-The models live in ml/models/ and are loaded once per worker at startup.
+New reviews are analyzed automatically: POST /api/problems/<id>/review
+calls analyze_and_store() right after saving.
+The model lives in ml/models/ and is loaded once per worker at startup.
 """
 from flask import Blueprint, jsonify, request
 
@@ -19,10 +22,20 @@ bp = Blueprint("analysis", __name__, url_prefix="/api/analysis")
 
 # ------------------------------------------------------------ helpers
 
-def analyze_and_store(review_id, text):
+# The model reads Albanian. A review written in another language (German)
+# has an Albanian translation once translations are switched on - use it.
+REVIEW_SQL = ("SELECT rating, COALESCE(review_text_translations->>'$.sq', "
+              "review_text) AS text FROM reviews WHERE review_id = %s")
+
+
+def analyze_and_store(review_id):
     """Analyze one review and save the result (one transaction).
-    Re-running it replaces the previous result for that review."""
-    result = analyze_review(text)
+    Re-running it replaces the previous result for that review.
+    Returns None if the review does not exist."""
+    review = fetch_one(REVIEW_SQL, (review_id,))
+    if review is None:
+        return None
+    result = analyze_review(review["text"], review["rating"])
     conn = get_db()
     cur = conn.cursor(dictionary=True)
     try:
@@ -56,13 +69,15 @@ def analyze_and_store(review_id, text):
 
 
 def analyze_pending():
-    """Analyze every review that has no analysis yet. Returns the count."""
+    """Analyze every review that has no result yet or a result from an
+    older model version (e.g. the English model 1.0). Returns the count."""
     todo = fetch_all(
-        "SELECT r.review_id, r.review_text FROM reviews r "
+        "SELECT r.review_id FROM reviews r "
         "LEFT JOIN review_analysis ra ON ra.review_id = r.review_id "
-        "WHERE ra.review_id IS NULL")
+        "WHERE ra.review_id IS NULL OR ra.model_version <> %s",
+        (MODEL_VERSION,))
     for row in todo:
-        analyze_and_store(row["review_id"], row["review_text"])
+        analyze_and_store(row["review_id"])
     return len(todo)
 
 
@@ -71,21 +86,24 @@ def analyze_pending():
 @bp.post("/preview")
 @login_required
 def preview():
-    """Analyze arbitrary text without storing it - for the live demo."""
-    text = (request.get_json(silent=True) or {}).get("text", "")
-    if not text.strip():
+    """Analyze any text without storing it - for the live demo.
+    Optional "rating" (1-5) is used when the text names no category."""
+    d = request.get_json(silent=True) or {}
+    text = d.get("text") or ""
+    if not isinstance(text, str) or not text.strip():
         return jsonify({"error": "text is required"}), 400
-    return jsonify(analyze_review(text))
+    rating = d.get("rating")
+    if rating is not None and rating not in (1, 2, 3, 4, 5):
+        return jsonify({"error": "rating must be 1-5"}), 400
+    return jsonify(analyze_review(text, rating))
 
 
 @bp.post("/reviews/<int:review_id>")
 @admin_required
 def analyze_one(review_id):
-    row = fetch_one("SELECT review_text FROM reviews WHERE review_id = %s",
-                    (review_id,))
-    if row is None:
+    result = analyze_and_store(review_id)
+    if result is None:
         return jsonify({"error": "Review not found"}), 404
-    result = analyze_and_store(review_id, row["review_text"])
     return jsonify({"review_id": review_id, **result})
 
 
