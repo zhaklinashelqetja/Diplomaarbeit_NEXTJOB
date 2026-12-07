@@ -1,97 +1,151 @@
 """
-train_model.py — trains the NextJob review analysis models.
+train_model.py - trains the NextJob review model on Albanian reviews.
 
-Method: TF-IDF (word 1-2 grams) + Logistic Regression
-  Model 1: sentiment classifier   (positive / negative / mixed)
-  Model 2: category classifier    (multi-label, One-vs-Rest, 10 categories)
+One model for the 10 categories. For each of the 5 topics (price,
+punctuality, quality, response, manner) it answers: none / good / bad.
 
-Run:    python3 train_model.py
-Output: models/sentiment_model.joblib
-        models/category_model.joblib
-Prints evaluation metrics (hold-out test split) and the most important
-words per category — useful for the diploma documentation (explainability).
+  text -> clean()   lowercase, ë->e, ç->c, negated words get "neg_"
+       -> features  TF-IDF of words and word pairs ("neg_vonua", "i shtrenjte")
+                    + TF-IDF of 2-5 letter pieces ("vonoi", "vonese", typos)
+       -> one logistic regression per topic
+
+Trained on: ml/training_reviews.csv  (made by generate_data.py)
+Tested on:  ml/test_reviews.csv      65 reviews written separately, never trained on
+            ml/seed_reviews.csv      the 100 reviews of the seed. They were used
+                                     while building the phrase bank, so this
+                                     number is too optimistic.
+
+Run from backend/:  python3 -m ml.train_model
+Output:  ml/models/review_model.joblib
+         ml/evaluation.md   (results for the documentation)
 """
 import csv
 import os
+from datetime import date
 
 import joblib
-import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, f1_score
-from sklearn.model_selection import train_test_split
-from sklearn.multiclass import OneVsRestClassifier
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MultiLabelBinarizer
+from sklearn.multioutput import MultiOutputClassifier
+from sklearn.pipeline import FeatureUnion, Pipeline
 
-DATA = os.path.join(os.path.dirname(__file__), "training_reviews.csv")
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "models")
+from ml.common import TOPICS, clean, predict
+
+HERE = os.path.dirname(__file__)
+MODEL_FILE = os.path.join(HERE, "models", "review_model.joblib")
+REPORT_FILE = os.path.join(HERE, "evaluation.md")
+CATEGORIES = [c for pair in TOPICS.values() for c in pair]
 
 
-def load_data():
-    texts, sentiments, labels = [], [], []
-    with open(DATA, encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            texts.append(row["text"])
-            sentiments.append(row["sentiment"])
-            labels.append(row["labels"].split("|"))
-    return texts, sentiments, labels
+def load(name):
+    """[(text, {categories}), ...] from one of the csv files"""
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
+        return [(r["text"], {c for c in r["labels"].split("|") if c})
+                for r in csv.DictReader(f)]
+
+
+def topic_answers(categories):
+    """{"punctual", "rude"} -> ["none", "good", "none", "none", "bad"]"""
+    return ["good" if good in categories else "bad" if bad in categories else "none"
+            for good, bad in TOPICS.values()]
+
+
+def build_model():
+    return Pipeline([
+        ("features", FeatureUnion([
+            ("word", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True)),
+            ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5),
+                                     sublinear_tf=True)),
+        ])),
+        # "balanced": most reviews do NOT mention a given topic, so "none"
+        # would win too often; this gives good/bad answers more weight
+        ("clf", MultiOutputClassifier(
+            LogisticRegression(C=5, class_weight="balanced", max_iter=2000))),
+    ])
+
+
+def evaluate(model, rows):
+    """Count per category: right (tp), wrongly found (fp), missed (fn)."""
+    counts = {c: {"tp": 0, "fp": 0, "fn": 0} for c in CATEGORIES}
+    exact = 0
+    for (_, truth), found in zip(rows, predict(model, [t for t, _ in rows])):
+        got = {c["category"] for c in found}
+        exact += got == truth
+        for c in got & truth:
+            counts[c]["tp"] += 1
+        for c in got - truth:
+            counts[c]["fp"] += 1
+        for c in truth - got:
+            counts[c]["fn"] += 1
+    return counts, exact
+
+
+def scores(tp, fp, fn):
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return precision, recall, f1
+
+
+def report_table(title, rows, counts, exact):
+    lines = [f"## {title}", "",
+             "| Category | Reviews | Precision | Recall | F1 |",
+             "|---|---|---|---|---|"]
+    total = {"tp": 0, "fp": 0, "fn": 0}
+    for c in CATEGORIES:
+        k = counts[c]
+        for key in total:
+            total[key] += k[key]
+        p, r, f = scores(k["tp"], k["fp"], k["fn"])
+        lines.append(f"| {c} | {k['tp'] + k['fn']} | {p:.2f} | {r:.2f} | {f:.2f} |")
+    p, r, f = scores(total["tp"], total["fp"], total["fn"])
+    lines += [f"| **all (micro)** | {total['tp'] + total['fn']} | **{p:.2f}** | "
+              f"**{r:.2f}** | **{f:.2f}** |", "",
+              f"Completely right (all categories of the review): {exact} of "
+              f"{len(rows)} ({exact / len(rows):.0%})", ""]
+    return lines
+
+
+def top_words(model, n=5):
+    """Strongest words per category: shows WHY the model decides (explainability)."""
+    names = model.named_steps["features"].get_feature_names_out()
+    word_idx = [i for i, name in enumerate(names) if name.startswith("word__")]
+    lines = ["## Strongest words per category", "",
+             "| Category | Words |", "|---|---|"]
+    for (good, bad), est in zip(TOPICS.values(), model.named_steps["clf"].estimators_):
+        classes = list(est.classes_)
+        for cat, answer in ((good, "good"), (bad, "bad")):
+            weights = est.coef_[classes.index(answer)]
+            best = sorted(word_idx, key=lambda i: weights[i], reverse=True)[:n]
+            lines.append(f"| {cat} | " + ", ".join(names[i][6:] for i in best) + " |")
+    return lines + [""]
 
 
 def main():
-    os.makedirs(MODEL_DIR, exist_ok=True)
-    texts, sentiments, labels = load_data()
+    train = load("training_reviews.csv")
+    model = build_model()
+    model.fit([clean(t) for t, _ in train], [topic_answers(c) for _, c in train])
+    os.makedirs(os.path.dirname(MODEL_FILE), exist_ok=True)
+    joblib.dump(model, MODEL_FILE)
 
-    X_tr, X_te, s_tr, s_te, l_tr, l_te = train_test_split(
-        texts, sentiments, labels, test_size=0.2, random_state=42,
-        stratify=sentiments)
+    report = ["# Review model - evaluation", "",
+              f"Trained on {date.today():%d.%m.%Y} with {len(train)} generated "
+              "Albanian reviews (`training_reviews.csv`).", ""]
+    for title, name in (
+            ("Test set: 65 reviews written separately, never used for training",
+             "test_reviews.csv"),
+            ("Seed reviews: the 100 reviews of the platform's test data "
+             "(used while building the phrase bank, so optimistic)",
+             "seed_reviews.csv")):
+        rows = load(name)
+        counts, exact = evaluate(model, rows)
+        report += report_table(title, rows, counts, exact)
+    report += top_words(model)
 
-    # ---------- Model 1: sentiment ----------
-    sent_pipe = Pipeline([
-        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=2,
-                                  sublinear_tf=True)),
-        ("clf", LogisticRegression(max_iter=1000, C=5.0)),
-    ])
-    sent_pipe.fit(X_tr, s_tr)
-    print("=" * 60)
-    print("SENTIMENT MODEL (positive / negative / mixed)")
-    print(classification_report(s_te, sent_pipe.predict(X_te), digits=3))
-
-    # ---------- Model 2: categories (multi-label) ----------
-    mlb = MultiLabelBinarizer()
-    Y_tr = mlb.fit_transform(l_tr)
-    Y_te = mlb.transform(l_te)
-
-    cat_pipe = Pipeline([
-        ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=2,
-                                  sublinear_tf=True)),
-        ("clf", OneVsRestClassifier(
-            LogisticRegression(max_iter=1000, C=5.0))),
-    ])
-    cat_pipe.fit(X_tr, Y_tr)
-    Y_pred = cat_pipe.predict(X_te)
-    print("=" * 60)
-    print("CATEGORY MODEL (multi-label, 10 categories)")
-    print(classification_report(Y_te, Y_pred, target_names=mlb.classes_,
-                                digits=3, zero_division=0))
-    print(f"micro F1: {f1_score(Y_te, Y_pred, average='micro'):.3f}   "
-          f"macro F1: {f1_score(Y_te, Y_pred, average='macro'):.3f}")
-
-    # ---------- explainability: top words per category ----------
-    print("=" * 60)
-    print("TOP INDICATOR WORDS PER CATEGORY (for the documentation)")
-    vec = cat_pipe.named_steps["tfidf"]
-    ovr = cat_pipe.named_steps["clf"]
-    feats = np.array(vec.get_feature_names_out())
-    for cat, est in zip(mlb.classes_, ovr.estimators_):
-        top = feats[np.argsort(est.coef_[0])[-6:]][::-1]
-        print(f"  {cat:<14} -> {', '.join(top)}")
-
-    joblib.dump(sent_pipe, os.path.join(MODEL_DIR, "sentiment_model.joblib"))
-    joblib.dump({"pipeline": cat_pipe, "mlb": mlb},
-                os.path.join(MODEL_DIR, "category_model.joblib"))
-    print("=" * 60)
-    print(f"models saved to {MODEL_DIR}/")
+    with open(REPORT_FILE, "w", encoding="utf-8") as f:
+        f.write("\n".join(report))
+    print("\n".join(report))
+    print(f"model saved to {MODEL_FILE}")
 
 
 if __name__ == "__main__":

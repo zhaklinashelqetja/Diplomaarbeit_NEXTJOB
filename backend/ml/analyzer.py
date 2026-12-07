@@ -1,91 +1,62 @@
 """
-analyzer.py — runtime review analysis for the NextJob API.
+analyzer.py - review analysis for the NextJob API.
 
-Usage:
     from ml.analyzer import analyze_review
-    result = analyze_review("Arrived on time but way too expensive.")
+    analyze_review("Erdhi në kohë, por çmimi ishte i kripur.", rating=3)
+    -> {"sentiment": "mixed", "sentiment_confidence": 0.9,
+        "categories": [{"category": "punctual",   "polarity": "positive", "score": 0.95},
+                       {"category": "overpriced", "polarity": "negative", "score": 0.85}],
+        "model_version": "2.0"}
 
-Returns:
-    {
-      "sentiment": "mixed",              # positive | negative | mixed
-      "sentiment_confidence": 0.94,      # probability of predicted class
-      "categories": [
-        {"category": "punctual",   "polarity": "positive", "score": 0.91},
-        {"category": "overpriced", "polarity": "negative", "score": 0.88}
-      ],
-      "model_version": "1.0"
-    }
+The overall sentiment is not a second model, it follows from the categories:
+only positive ones -> positive, only negative -> negative, both -> mixed.
+If the text mentions none of the 10 categories ("Faleminderit!"), the stars
+decide: 4-5 positive, 1-2 negative, 3 neutral (no stars: neutral).
+sentiment_confidence = average score of the categories found
+(0 = nothing found in the text, sentiment came from the stars).
 
-Models are loaded once at import time (fast inference, no reload per request).
+The model is loaded once when the API starts, not on every request.
 """
 import os
 
 import joblib
 
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "models")
-MODEL_VERSION = "1.0"
+from ml.common import predict
 
-# categories with polarity — must match generate_data.py
-POSITIVE = {"price_fair", "punctual", "high_quality", "fast_response", "friendly"}
-NEGATIVE = {"overpriced", "late", "poor_quality", "slow_response", "rude"}
-
-# probability threshold: a category counts as detected above this value
-CATEGORY_THRESHOLD = 0.5
-
-_sentiment = joblib.load(os.path.join(MODEL_DIR, "sentiment_model.joblib"))
-_cat_bundle = joblib.load(os.path.join(MODEL_DIR, "category_model.joblib"))
-_cat_pipe = _cat_bundle["pipeline"]
-_mlb = _cat_bundle["mlb"]
+MODEL_VERSION = "2.0"   # raise after retraining -> /api/analysis/run redoes old results
+_model = joblib.load(os.path.join(os.path.dirname(__file__), "models",
+                                  "review_model.joblib"))
 
 
-def analyze_review(text: str) -> dict:
-    text = (text or "").strip()
-    if not text:
-        return {"sentiment": "neutral", "sentiment_confidence": 0.0,
-                "categories": [], "model_version": MODEL_VERSION}
-
-    # sentiment
-    probs = _sentiment.predict_proba([text])[0]
-    idx = probs.argmax()
-    sentiment = _sentiment.classes_[idx]
-    confidence = float(round(probs[idx], 4))
-
-    # categories (multi-label probabilities)
-    cat_probs = _cat_pipe.predict_proba([text])[0]
-    categories = []
-    for cat, p in zip(_mlb.classes_, cat_probs):
-        if p >= CATEGORY_THRESHOLD:
-            categories.append({
-                "category": cat,
-                "polarity": "positive" if cat in POSITIVE else "negative",
-                "score": float(round(p, 4)),
-            })
-    categories.sort(key=lambda c: c["score"], reverse=True)
-
-    # consistency: derive sentiment from categories if the two models disagree
-    has_pos = any(c["polarity"] == "positive" for c in categories)
-    has_neg = any(c["polarity"] == "negative" for c in categories)
-    if has_pos and has_neg:
-        sentiment = "mixed"
-    elif has_pos and sentiment == "negative":
-        sentiment = "positive"
-    elif has_neg and sentiment == "positive":
-        sentiment = "negative"
-
-    return {"sentiment": sentiment,
-            "sentiment_confidence": confidence,
-            "categories": categories,
-            "model_version": MODEL_VERSION}
+def overall_sentiment(categories, rating=None):
+    positive = any(c["polarity"] == "positive" for c in categories)
+    negative = any(c["polarity"] == "negative" for c in categories)
+    if positive and negative:
+        return "mixed"
+    if positive:
+        return "positive"
+    if negative:
+        return "negative"
+    if rating is None or rating == 3:
+        return "neutral"
+    return "positive" if rating >= 4 else "negative"
 
 
-if __name__ == "__main__":  # quick manual test
+def analyze_review(text, rating=None):
+    categories = predict(_model, [text])[0] if (text or "").strip() else []
+    scores = [c["score"] for c in categories]
+    return {
+        "sentiment": overall_sentiment(categories, rating),
+        "sentiment_confidence": round(sum(scores) / len(scores), 4) if scores else 0.0,
+        "categories": categories,
+        "model_version": MODEL_VERSION,
+    }
+
+
+if __name__ == "__main__":   # quick manual test:  python3 -m ml.analyzer
     import json
-    samples = [
-        "He arrived exactly on time and the price was very fair.",
-        "Terrible experience, showed up two hours late and was very rude.",
-        "Great quality work, but way too expensive for what he did.",
-        "Replied within minutes and fixed everything the same day.",
-    ]
-    for s in samples:
-        print(s)
-        print(json.dumps(analyze_review(s), indent=2), "\n")
+    for text, stars in [("Erdhi fiks në orë dhe punoi shumë pastër.", 5),
+                        ("Vonoi dy orë dhe çmimi ishte i kripur.", 2),
+                        ("Nuk ishte i shtrenjtë, por foli ashpër.", 3),
+                        ("Faleminderit!", 5)]:
+        print(text, json.dumps(analyze_review(text, stars), ensure_ascii=False))
