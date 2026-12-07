@@ -177,3 +177,46 @@ def reset_password():
                      (user_id,))
     return jsonify({"user_id": user_id,
                     "token": create_token(user_id, user["token_version"])})
+
+
+# ------------------------------------------------- change password
+
+@bp.put("/change-password")
+@login_required
+def change_password():
+    """Logged-in user changes the password: {current_password, new_password}.
+    Every other login (other browsers, phones) is logged out; this one
+    gets a fresh token, so the frontend must store the returned token."""
+    d = request.get_json(silent=True) or {}
+    current = d.get("current_password") or ""
+    new = d.get("new_password") or ""
+    if not current or not new:
+        return jsonify({"error": "Required: current_password, "
+                                 "new_password"}), 400
+    if len(new) < MIN_PASSWORD:
+        return jsonify({"error": f"Password must be at least "
+                                 f"{MIN_PASSWORD} characters"}), 400
+
+    uid = g.user["user_id"]
+    row = fetch_one("SELECT password_hash FROM users WHERE user_id=%s", (uid,))
+    # 403, not 401: the frontend treats 401 as "logged out"
+    if not check_password_hash(row["password_hash"], current):
+        return jsonify({"error": "Current password is wrong",
+                        "code": "wrong_password"}), 403
+    if check_password_hash(row["password_hash"], new):
+        return jsonify({"error": "New password must be different "
+                                 "from the current one"}), 400
+
+    # same as a reset: token_version + 1 ends every session handed out so far
+    execute("UPDATE users SET password_hash=%s, token_version=token_version+1 "
+            "WHERE user_id=%s", (generate_password_hash(new), uid))
+    # an open "forgot password" link must not work any more either
+    execute("UPDATE auth_tokens SET used_at=UTC_TIMESTAMP() "
+            "WHERE user_id=%s AND purpose='reset_password' "
+            "AND used_at IS NULL", (uid,))
+
+    tv = fetch_one("SELECT token_version FROM users WHERE user_id=%s",
+                   (uid,))["token_version"]
+    auth_token = create_token(uid, tv)
+    resp = jsonify({"changed": True, "token": auth_token})
+    return set_auth_cookie(resp, auth_token)

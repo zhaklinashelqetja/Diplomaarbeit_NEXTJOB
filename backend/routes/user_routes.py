@@ -1,11 +1,13 @@
 import os
 import uuid
 
+import mysql.connector
 from flask import Blueprint, current_app, g, jsonify, request
+from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 
-from auth import login_required, optional_auth
-from db import execute, fetch_all, fetch_one
+from auth import clear_auth_cookie, login_required, optional_auth
+from db import execute, fetch_all, fetch_one, get_db
 
 bp = Blueprint("users", __name__, url_prefix="/api/users")
 
@@ -102,6 +104,21 @@ def save_image(file, subfolder):
     name = secure_filename(f"{uuid.uuid4().hex}.{ext}")
     file.save(os.path.join(folder, name))
     return f"/uploads/{subfolder}/{name}"
+
+
+def delete_upload(rel_path):
+    """Opposite of save_image: '/uploads/avatars/x.jpg' -> file removed.
+    Only touches files inside UPLOAD_FOLDER; a missing file is fine."""
+    if not rel_path or not rel_path.startswith("/uploads/"):
+        return
+    root = os.path.realpath(current_app.config["UPLOAD_FOLDER"])
+    path = os.path.realpath(os.path.join(root, rel_path[len("/uploads/"):]))
+    if os.path.commonpath([root, path]) != root:     # "../" tricks
+        return
+    try:
+        os.remove(path)
+    except OSError:
+        pass
 
 
 @bp.get("/<int:user_id>")
@@ -208,6 +225,76 @@ def upload_avatar():
     execute("UPDATE users SET avatar_path=%s WHERE user_id=%s",
             (path, g.user["user_id"]))
     return jsonify({"avatar_path": path}), 201
+
+
+# ---------- delete my account ----------
+
+@bp.delete("/me")
+@login_required
+def delete_me():
+    """Deletes the account for good. Body: {"password": "..."}.
+
+    One DELETE on users; the database removes everything that belongs to
+    the user through ON DELETE CASCADE: worker profile, own jobs with their
+    photos, offers and reviews, offers made, reviews written and received,
+    messages on both sides, notifications, follows, bookmarks,
+    subscriptions, e-mail settings, chatbot history and mail links.
+    Search and view logs stay, without the user (ON DELETE SET NULL).
+    Old tokens stop working because the user no longer exists."""
+    me = g.user
+    uid = me["user_id"]
+    if me["is_admin"]:      # admins are managed by hand, never deleted here
+        return jsonify({"error": "Admin accounts cannot be deleted here",
+                        "code": "admin_account"}), 403
+    password = (request.get_json(silent=True) or {}).get("password") or ""
+    row = fetch_one("SELECT password_hash, avatar_path FROM users "
+                    "WHERE user_id=%s", (uid,))
+    # 403, not 401: the frontend treats 401 as "logged out"
+    if not check_password_hash(row["password_hash"], password):
+        return jsonify({"error": "Password is wrong",
+                        "code": "wrong_password"}), 403
+
+    # The rows disappear by themselves, the image files on disk do not:
+    # remember them before the delete.
+    files = [row["avatar_path"]] + [r["file_path"] for r in fetch_all(
+        "SELECT pp.file_path FROM problem_photos pp "
+        "JOIN problems p ON p.problem_id = pp.problem_id "
+        "WHERE p.customer_id=%s", (uid,))]
+
+    db = get_db()
+    cur = db.cursor()
+    try:
+        # Jobs this user was doing for other customers would stay
+        # 'assigned' to nobody: tell the customer and open them again.
+        cur.execute(
+            "INSERT INTO notifications (user_id, type, message, "
+            "                           message_translations) "
+            "SELECT customer_id, 'job', "
+            "  CONCAT('Job #', problem_id, ' is open again: the worker '"
+            "         'deleted their account'), "
+            "  JSON_OBJECT("
+            "   'de', CONCAT('Auftrag #', problem_id, ' ist wieder offen: '"
+            "                'der Handwerker hat sein Konto gelöscht'), "
+            "   'sq', CONCAT('Puna #', problem_id, ' është përsëri e hapur: '"
+            "                'mjeshtri e fshiu llogarinë'), "
+            "   'en', CONCAT('Job #', problem_id, ' is open again: the '"
+            "                'worker deleted their account')) "
+            "FROM problems WHERE assigned_worker_id=%s "
+            "AND status IN ('assigned','in_progress')", (uid,))
+        cur.execute("UPDATE problems SET status='open', "
+                    "assigned_worker_id=NULL WHERE assigned_worker_id=%s "
+                    "AND status IN ('assigned','in_progress')", (uid,))
+        cur.execute("DELETE FROM users WHERE user_id=%s", (uid,))
+        db.commit()             # all or nothing
+    except mysql.connector.Error:
+        db.rollback()
+        raise
+    finally:
+        cur.close()
+
+    for path in files:
+        delete_upload(path)
+    return clear_auth_cookie(jsonify({"deleted": True}))
 
 
 # ---------- saved workers (customer bookmarks) ----------
