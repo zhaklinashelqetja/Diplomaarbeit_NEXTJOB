@@ -4,6 +4,7 @@
 	import Navbar from '$lib/components/Navbar.svelte';
 	import OfflineBanner from '$lib/components/OfflineBanner.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+    import Chatbot from '$lib/components/Chatbot.svelte';
 	import { onMount } from 'svelte';
 	import { checkLogin } from '$lib/auth.js';
 	import { initPWA } from '$lib/pwa.js';
@@ -40,4 +41,5 @@
 	</main>
 
 	<Footer />
+    <Chatbot />
 </div>
