@@ -5,6 +5,10 @@
   import Reviews from '$lib/components/Reviews.svelte';
   import * as m from '$lib/paraglide/messages.js';
 
+  let { data } = $props();
+  // Hero-Texte/Bild aus dem Admin-CMS; fehlt ein Key, wird der Standardtext von Paraglide benutzt
+  const content = $derived(data.content ?? {});
+
   let categoryViewport;
   let activeStep = $state(0);
   let ready = $state(false);
@@ -61,9 +65,9 @@
   <section class="hero page-pad" aria-labelledby="hero-title">
     <div class="hero-copy glass-sheet">
       <p class="eyebrow"><span class="status-dot"></span> {m.home_hero_eyebrow()}</p>
-      <h1 id="hero-title"><span class="word-mask"><span class="hero-word">{m.home_hero_title1()}</span></span><span class="word-mask"><span class="hero-word">{m.home_hero_title2()}<span class="headline-dot">.</span></span></span></h1>
+      <h1 id="hero-title"><span class="word-mask"><span class="hero-word">{content.home_hero_title1 ?? m.home_hero_title1()}</span></span><span class="word-mask"><span class="hero-word">{content.home_hero_title2 ?? m.home_hero_title2()}<span class="headline-dot">.</span></span></span></h1>
       <div class="hero-description">
-        <p>{m.home_hero_description1()}<br />{m.home_hero_description2()}</p>
+        <p>{content.home_hero_description1 ?? m.home_hero_description1()}<br />{content.home_hero_description2 ?? m.home_hero_description2()}</p>
         <div class="hero-actions">
           <a class="button" href="#get-started" onclick={() => chooseAudience('hire')}>{m.home_find_professional()} <ArrowUpRight size={21} /></a>
           <a class="text-link" href="#get-started" onclick={() => chooseAudience('work')}>{m.home_find_work()} <ArrowRight size={18} /></a>
@@ -72,7 +76,7 @@
       <div class="hero-bottom"><p><MapPin size={16} /> {m.home_hero_location()} <strong>{m.home_location_name()}</strong></p><a href="#categories" aria-label={m.home_scroll_categories()}><ArrowDown size={22} /></a></div>
     </div>
     <figure class="hero-visual">
-      <div class="hero-photo"><img src="/images/creative-work.jpg" alt={m.home_image_camera()} fetchpriority="high" width="1000" height="1500" /></div>
+      <div class="hero-photo"><img src={content.hero_image ?? '/images/creative-work.jpg'} alt={m.home_image_camera()} fetchpriority="high" width="1000" height="1500" /></div>
       <div class="photo-marker"><span class="marker-cross">+</span><span>{m.home_photo_marker1()}<br />{m.home_photo_marker2()}</span></div>
       <figcaption><span>{m.home_photo_caption()}</span><span>01 — NEXTJOB</span></figcaption>
     </figure>
