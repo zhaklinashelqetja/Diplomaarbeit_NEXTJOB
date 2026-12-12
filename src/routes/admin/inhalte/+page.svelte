@@ -168,6 +168,36 @@
         }
         busy = false;
     }
+</script>
+
+<svelte:head>
+    <title>Startseite bearbeiten | NextJob Admin</title>
+</svelte:head>
+
+<div class="min-h-screen bg-[#F5F1EE] text-[#2A2E38]">
+    <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+        <section class="flex flex-col justify-between gap-6 border-b border-[#2A2E38]/15 pb-8 md:flex-row md:items-end">
+            <div>
+                <a href="/admin" class="text-sm text-[#2A2E38]/60 hover:text-[#2A2E38]">← Admin-Dashboard</a>
+                <h1 class="mt-4 text-4xl font-semibold tracking-tight">
+                    Startseite bearbeiten<span class="text-[#62AA97]">.</span>
+                </h1>
+                <p class="mt-3 max-w-xl text-sm leading-7 text-[#2A2E38]/65">
+                    Titel, Text und Foto oben auf der Startseite. Rechts siehst du sofort, wie es aussieht.
+                </p>
+            </div>
+            <a href="/" target="_blank" rel="noreferrer" class="text-sm font-semibold underline underline-offset-4 hover:text-[#62AA97]">
+                Startseite öffnen ↗
+            </a>
+        </section>
+
+        {#if message}
+            <p class="mt-6 border-l-4 border-[#62AA97] bg-white px-4 py-3 text-sm" aria-live="polite">{message}</p>
+        {/if}
+
+        <div class="mt-8 grid gap-8 lg:grid-cols-[1fr_1.1fr]">
+            <!-- Formular -->
+            <div class="space-y-8">
                 <!-- Foto (gilt für alle Sprachen) -->
                 <section class="border border-[#2A2E38]/10 bg-white p-5 sm:p-6">
                     <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">Foto</h2>
@@ -244,3 +274,27 @@
                 </section>
             </div>
 
+            <!-- Live-Vorschau -->
+            <aside class="lg:sticky lg:top-8 lg:self-start">
+                <p class="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#2A2E38]/45">
+                    Vorschau · {languages.find((l) => l.code === lang).label}
+                </p>
+                <div class="grid grid-cols-[1.2fr_1fr] border border-[#2A2E38]/10 bg-[#F5F1EE]">
+                    <div class="flex flex-col justify-center p-6 sm:p-8">
+                        <h3 class="text-3xl font-semibold leading-none tracking-tight sm:text-4xl">
+                            {values[lang].home_hero_title1}<br />
+                            {values[lang].home_hero_title2}<span class="text-[#62AA97]">.</span>
+                        </h3>
+                        <p class="mt-5 text-sm leading-6 text-[#2A2E38]/70">
+                            {values[lang].home_hero_description1}<br />
+                            {values[lang].home_hero_description2}
+                        </p>
+                        <span class="mt-6 w-fit bg-[#2A2E38] px-4 py-2 text-xs font-semibold text-white">{m.home_find_professional({}, { locale: lang })} ↗</span>
+                    </div>
+                    <img src={values.all.hero_image} alt="Vorschau Hero-Foto" class="h-full min-h-72 w-full object-cover" />
+                </div>
+                <p class="mt-2 text-xs text-[#2A2E38]/45">Vereinfachte Ansicht. Auf der echten Startseite ist der Hero größer.</p>
+            </aside>
+        </div>
+    </main>
+</div>
