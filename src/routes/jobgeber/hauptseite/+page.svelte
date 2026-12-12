@@ -61,3 +61,78 @@
         return result;
     }
 
+    // ---------- Aufträge ----------
+
+    let showJobForm = $state(false);
+    let editId = $state(null);
+    let job = $state({});
+    let photos = $state([]);
+
+    function newJob() {
+        job = {
+            title: '',
+            category_id: '',
+            description: '',
+            neighborhood_id: '',
+            budget: '',
+            preferred_date: '',
+            urgency: 'normal',
+            contact_phone: user?.phone ?? ''
+        };
+        editId = null;
+        photos = [];
+        showJobForm = true;
+        tab = 'jobs';
+        message = '';
+    }
+
+    async function editJob(id) {
+        const full = await api(`/api/problems/${id}`, 'GET');
+        job = {
+            title: full.title,
+            category_id: full.category_id,
+            description: full.description,
+            neighborhood_id: full.neighborhood_id,
+            budget: full.budget ? Math.round(full.budget) : '',
+            preferred_date: full.preferred_date?.slice(0, 10) ?? '',
+            urgency: full.urgency,
+            contact_phone: full.contact_phone ?? ''
+        };
+        editId = id;
+        photos = [];
+        showJobForm = true;
+        scrollTo({ top: 0 });
+    }
+
+                <!-- ================= Aufträge ================= -->
+                {#if tab === 'jobs'}
+                    {#if showJobForm}
+                        <form onsubmit={saveJob} class="mt-6 space-y-5 rounded-xl border border-ink/10 p-6">
+                            <h3 class="font-display text-xl font-medium">{editId ? 'Auftrag bearbeiten' : 'Neuer Auftrag'}</h3>
+
+                            <label class="block">
+                                <span class="field-label">Titel</span>
+                                <input class="field-control rounded-lg" bind:value={job.title} maxlength="150" placeholder="Wasserhahn in der Küche tropft" required />
+                            </label>
+
+                            <div class="grid gap-5 sm:grid-cols-2">
+                                <label class="block">
+                                    <span class="field-label">Kategorie</span>
+                                    <select class="field-control rounded-lg" bind:value={job.category_id} required>
+                                        <option value="" disabled>Bitte auswählen</option>
+                                        {#each data.categories as c (c.category_id)}
+                                            <option value={c.category_id}>{categoryName(c.name)}</option>
+                                        {/each}
+                                    </select>
+                                </label>
+                                <label class="block">
+                                    <span class="field-label">Stadtteil</span>
+                                    <select class="field-control rounded-lg" bind:value={job.neighborhood_id} required>
+                                        <option value="" disabled>Bitte auswählen</option>
+                                        {#each data.neighborhoods as n (n.neighborhood_id)}
+                                            <option value={n.neighborhood_id}>{n.name}</option>
+                                        {/each}
+                                    </select>
+                                </label>
+                            </div>
+
