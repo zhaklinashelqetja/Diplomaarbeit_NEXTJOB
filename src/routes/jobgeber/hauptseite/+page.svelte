@@ -221,6 +221,69 @@
         }
     }
 </script>
+
+<svelte:head>
+    <title>Jobgeber | NextJob</title>
+</svelte:head>
+
+<div class="min-h-[70vh] bg-white">
+    {#if !user || data.error}
+        <div class="mx-auto max-w-md px-6 py-24 text-center">
+            <h1 class="font-display text-3xl font-medium tracking-tight normal-case">{data.error ?? 'Bitte einloggen.'}</h1>
+            <a href={resolve('/auth/login')} class="mt-8 inline-flex rounded-lg bg-teal px-5 py-3 text-sm font-semibold text-white hover:bg-teal-dark">Zum Login</a>
+        </div>
+    {:else}
+        <div class="mx-auto grid max-w-7xl gap-10 px-6 py-10 lg:grid-cols-[260px_1fr]">
+            <!-- Profil links (wie Fiverr) -->
+            <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+                <section class="rounded-xl border border-ink/10 p-6 text-center">
+                    <div class="mx-auto grid size-20 place-items-center rounded-full bg-sage font-display text-2xl">{initials}</div>
+                    <h1 class="mt-4 font-display text-xl font-medium tracking-tight normal-case">{name}</h1>
+                    <p class="mt-1 flex items-center justify-center gap-1 text-sm text-ink/60">
+                        Jobgeber {#if user.neighborhood}· <MapPin size={13} /> {user.neighborhood}{/if}
+                    </p>
+
+                    <button onclick={newJob} class="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-teal py-2.5 text-sm font-semibold text-white hover:bg-teal-dark">
+                        <Plus size={17} /> Auftrag erstellen
+                    </button>
+                    <button onclick={() => (tab = 'posts')} class="mt-2 w-full rounded-lg border border-ink/20 py-2.5 text-sm font-semibold hover:bg-cream">
+                        Beitrag schreiben
+                    </button>
+
+                    <dl class="mt-6 divide-y divide-ink/10 border-t border-ink/10 text-left text-sm">
+                        <div class="flex justify-between py-3"><dt class="text-ink/60">Offene Aufträge</dt><dd class="font-semibold">{openJobs.length}</dd></div>
+                        <div class="flex justify-between py-3"><dt class="text-ink/60">Angebote erhalten</dt><dd class="font-semibold">{offerCount}</dd></div>
+                        <div class="flex justify-between pt-3"><dt class="text-ink/60">Beiträge</dt><dd class="font-semibold">{data.posts.length}</dd></div>
+                    </dl>
+                </section>
+
+                <section class="rounded-xl border border-ink/10 p-5 text-sm">
+                    <h2 class="font-display text-base font-medium normal-case">Bezahlung pro Auftrag</h2>
+                    <p class="mt-1 leading-6 text-ink/60">Du zahlst sicher über Paysera, erst wenn ein Auftrag vergeben ist. Kein Abo.</p>
+                </section>
+            </aside>
+
+            <main>
+                <h2 class="font-display text-3xl font-medium tracking-tight normal-case">Hallo, {user.first_name}</h2>
+                <p class="mt-1 text-ink/60">
+                    {offerCount ? `${offerCount} Angebote warten auf deine Antwort.` : 'Hier verwaltest du deine Aufträge und Beiträge.'}
+                </p>
+
+                <div class="mt-6 flex gap-7 border-b border-ink/10">
+                    {#each [['jobs', 'Aufträge'], ['posts', 'Beiträge']] as [key, label] (key)}
+                        <button
+                            onclick={() => (tab = key)}
+                            class="-mb-px border-b-2 pb-3 font-semibold {tab === key ? 'border-teal text-ink' : 'border-transparent text-ink/45 hover:text-ink'}"
+                        >{label}</button>
+                    {/each}
+                </div>
+
+                {#if message}
+                    <p class="mt-5 flex justify-between rounded-lg bg-sky/25 px-4 py-3 text-sm">
+                        {message} <button onclick={() => (message = '')}><X size={16} /></button>
+                    </p>
+                {/if}
+
                 <!-- ================= Aufträge ================= -->
                 {#if tab === 'jobs'}
                     {#if showJobForm}
