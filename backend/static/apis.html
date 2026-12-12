@@ -247,6 +247,24 @@ const ENDPOINTS = [
   { g: "Review analysis", m: "POST", p: "/api/analysis/reviews/{review_id}", a: "admin", s: "Analyze one review + save", path: { review_id: 1 } },
   { g: "Review analysis", m: "POST", p: "/api/analysis/run", a: "admin", s: "Analyze all reviews without a current result", d: "Reviews without a result or with a result from an older model version. New reviews are analyzed automatically." },
 
+  // ---- Posts (Jobgeber dashboard)
+  { g: "Posts", m: "GET", p: "/api/posts", a: "public", s: "Feed of jobgeber posts", d: "Newest first. Each post: post_id, user_id, author, title, caption, hashtags, image_path, created_at, updated_at. Posts of blocked users are hidden.",
+    query: [["user_id", "", "only the posts of this jobgeber"], ["page", "1", ""], ["per_page", "20", "max 50"]] },
+  { g: "Posts", m: "GET", p: "/api/posts/mine", a: "login", s: "My posts" },
+  { g: "Posts", m: "POST", p: "/api/posts", a: "login", s: "Write a post (jobgeber)", d: "✉ Email must be confirmed first, otherwise 403 <code>email_unverified</code>. Only jobgeber accounts (403). title required (max 100), caption max 600, hashtags as one text (<code>bau, #shkoder</code> → <code>#bau #shkoder</code>). The website sends multipart with the same fields + optional file <code>image</code>; here JSON without photo. → 201 <code>{post_id, image_path}</code>",
+    body: { title: "Renovim në Parrucë", caption: "Kërkojmë një elektricist për javën e ardhshme.", hashtags: "renovim shkoder" } },
+  { g: "Posts", m: "PUT", p: "/api/posts/{post_id}", a: "login", s: "Edit my post", d: "Same fields as POST; title, caption and hashtags are replaced. A new file <code>image</code> replaces the photo, <code>remove_image: true</code> removes it. Not the owner → 403, missing → 404.",
+    path: { post_id: 1 }, body: { title: "Renovim në Parrucë", caption: "U gjet elektricisti, faleminderit!", hashtags: "renovim shkoder", remove_image: false } },
+  { g: "Posts", m: "DELETE", p: "/api/posts/{post_id}", a: "login", s: "Delete my post", d: "Deletes the post and its photo for good.", path: { post_id: 1 }, danger: true },
+
+  // ---- Homepage content (CMS, admin page /admin/inhalte)
+  { g: "Homepage content", m: "GET", p: "/api/content", a: "public", s: "Hero texts + photo for one language", d: "Flat <code>{key: value}</code> for that language plus the <code>lang='all'</code> rows (hero_image). Empty table → <code>{}</code>. A missing key = the frontend shows the normal Paraglide text.",
+    query: [["lang", "de", "de | en | sq"]] },
+  { g: "Homepage content", m: "PUT", p: "/api/content/{key}", a: "admin", s: "Change one hero text or the photo", d: "Keys: home_hero_title1, home_hero_title2, home_hero_description1, home_hero_description2 (lang de / en / sq) and hero_image (lang all, only https://… or /images/creative-work.jpg). value 1–1000 characters. Insert or replace.",
+    path: { key: "home_hero_title1" }, body: { lang: "de", value: "Gute Arbeit." } },
+  { g: "Homepage content", m: "DELETE", p: "/api/content/{key}", a: "admin", s: "Back to the normal text", path: { key: "home_hero_title1" }, query: [["lang", "de", "de | en | sq | all"]], danger: true },
+  { g: "Homepage content", m: "POST", p: "/api/content/upload", a: "admin", s: "Upload a hero photo", d: "multipart field <code>photo</code> (png/jpg/jpeg/webp, max 8 MB) → 201 <code>{url}</code>. Saves nothing in site_content: the admin page calls PUT /content/hero_image afterwards.", file: "photo" },
+
   // ---- Admin
   { g: "Admin", m: "GET", p: "/api/admin/stats", a: "admin", s: "Dashboard numbers", d: "total_users, active_jobs, total_offers, reported_content + demand per category / neighborhood, searches, growth, jobs per month, top problems & workers, review_sentiment and review_categories (fake-flagged reviews left out)." },
   { g: "Admin", m: "GET", p: "/api/admin/stats/jobs-per-month", a: "admin", s: "Posted / completed / cancelled per month" },

@@ -238,7 +238,7 @@ def delete_me():
     the user through ON DELETE CASCADE: worker profile, own jobs with their
     photos, offers and reviews, offers made, reviews written and received,
     messages on both sides, notifications, follows, bookmarks,
-    subscriptions, e-mail settings, chatbot history and mail links.
+    subscriptions, e-mail settings, chatbot history, mail links and posts.
     Search and view logs stay, without the user (ON DELETE SET NULL).
     Old tokens stop working because the user no longer exists."""
     me = g.user
@@ -259,7 +259,9 @@ def delete_me():
     files = [row["avatar_path"]] + [r["file_path"] for r in fetch_all(
         "SELECT pp.file_path FROM problem_photos pp "
         "JOIN problems p ON p.problem_id = pp.problem_id "
-        "WHERE p.customer_id=%s", (uid,))]
+        "WHERE p.customer_id=%s", (uid,))] + [r["image_path"] for r in fetch_all(
+        "SELECT image_path FROM posts WHERE user_id=%s "
+        "AND image_path IS NOT NULL", (uid,))]
 
     db = get_db()
     cur = db.cursor()

@@ -158,6 +158,18 @@ Result: `{sentiment, sentiment_confidence, categories: [{category, polarity, sco
 | POST 🛡 | `/analysis/reviews/<id>` | – | analyze + save one review again |
 | POST 🛡 | `/analysis/run` | – | `{analyzed}` — every review without a result or with a result from an older model version |
 
+## Posts (Jobgeber dashboard, Ziel 11)
+Short public posts of a jobgeber ("Beiträge"). Each post:
+`post_id, user_id, author, title, caption, hashtags, image_path, created_at, updated_at`.
+
+| Method | Endpoint | Body | Returns |
+|---|---|---|---|
+| GET | `/posts` | `?user_id=` `?page=` `?per_page=` (max 50) | newest first · posts of blocked users are hidden |
+| GET 🔒 | `/posts/mine` | – | my posts, newest first |
+| POST 🔒✉ | `/posts` | multipart: title (max 100), caption? (max 600), hashtags?, file `image`? — or JSON without image | 201 `{post_id, image_path}` · only jobgeber accounts (403) · hashtags `"bau, #shkoder"` → `"#bau #shkoder"` |
+| PUT 🔒✉ | `/posts/<id>` | same fields + `remove_image`? | `{updated, image_path}` · title, caption, hashtags are replaced · new `image` replaces the photo, `remove_image=true` removes it · not the owner 403, missing 404 |
+| DELETE 🔒 | `/posts/<id>` | – | `{deleted}` · post and photo are gone · not the owner 403, missing 404 |
+
 ## Homepage content (CMS)
 Admin page `/admin/inhalte`. Only the hero is editable: `home_hero_title1`, `home_hero_title2`,
 `home_hero_description1`, `home_hero_description2` (lang `de`/`en`/`sq`, same names as in Paraglide)

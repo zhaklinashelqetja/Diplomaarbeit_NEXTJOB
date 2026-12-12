@@ -23,6 +23,7 @@ from routes.chat_routes import bp as chat_bp
 from routes.leaderboard_routes import bp as leaderboard_bp
 from routes.admin_routes import bp as admin_bp
 from routes.subscription_routes import bp as subscription_bp
+from routes.post_routes import bp as post_bp
 
 
 def create_app():
@@ -41,6 +42,7 @@ def create_app():
     app.register_blueprint(leaderboard_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(subscription_bp)
+    app.register_blueprint(post_bp)
 
     app.teardown_appcontext(db.close_db)
 

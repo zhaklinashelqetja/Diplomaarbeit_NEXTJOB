@@ -323,6 +323,35 @@ s, b = call("DELETE", "/api/content/home_hero_title1?lang=de", admin); check("co
 s, b = call("DELETE", "/api/content/hero_image?lang=all", admin); check("content delete image", s == 200, b)
 s, b = call("GET", "/api/content?lang=de"); check("content back to default", s == 200 and b == {}, b)
 
+# --- posts (Ziel 11, Jobgeber dashboard "Beiträge"); tg = verified jobgeber, tn_new = jobnehmer
+tg_id = call("GET", "/api/auth/me", tg)[1]["user_id"]
+s, b = call("POST", "/api/posts", json={"title": "x"}); check("post needs login", s == 401)
+s, b = call("POST", "/api/posts", tn_new, json={"title": "x"}); check("jobnehmer cannot post", s == 403, b)
+s, b = call("POST", "/api/posts", tg, json={"caption": "no title"}); check("post needs title", s == 400 and "title" in b["error"], b)
+s, b = call("POST", "/api/posts", tg, json={"title": "x" * 101}); check("post title max 100", s == 400, b)
+s, b = call("POST", "/api/posts", tg, json={"title": "x", "caption": "y" * 601}); check("post caption max 600", s == 400, b)
+s, b = call("POST", "/api/posts", tg, data={"title": "x"}, files={"image": ("a.gif", png, "image/gif")}); check("post wrong image type", s == 400, b)
+s, b = call("POST", "/api/posts", tg, data={"title": "Renovim në Parrucë", "caption": "Kërkojmë elektricist", "hashtags": "renovim, #shkoder renovim"}, files={"image": ("a.png", png, "image/png")})
+check("create post with image", s == 201 and str(b.get("image_path")).startswith("/uploads/posts/"), b); post1, post_img = b.get("post_id"), b.get("image_path")
+check("post image served", call("GET", post_img)[0] == 200)
+s, b = call("POST", "/api/posts", tg, json={"title": "Pa foto"}); check("create post json, no image", s == 201 and b["image_path"] is None, b); post2 = b.get("post_id")
+s, b = call("GET", f"/api/posts?user_id={tg_id}")
+check("feed newest first", s == 200 and [p["post_id"] for p in b] == [post2, post1] and {"post_id", "title", "caption", "hashtags", "image_path", "created_at"} <= set(b[0]), b)
+check("hashtags cleaned", b[1]["hashtags"] == "#renovim #shkoder", b[1:])
+s, b = call("GET", "/api/posts?per_page=-5"); check("bad per_page no 500", s == 200 and len(b) <= 1, b)
+s, b = call("GET", "/api/posts/mine"); check("my posts need login", s == 401)
+s, b = call("GET", "/api/posts/mine", tg); check("my posts", s == 200 and [p["post_id"] for p in b] == [post2, post1], b)
+s, b = call("PUT", f"/api/posts/{post1}", tn_new, json={"title": "hack"}); check("edit other's post 403", s == 403, b)
+s, b = call("PUT", "/api/posts/999999", tg, json={"title": "x"}); check("edit missing post 404", s == 404, b)
+s, b = call("PUT", f"/api/posts/{post1}", tg, data={"title": "Renovim (ndryshuar)", "remove_image": "false"}); check("remove_image=false keeps photo", s == 200 and b["image_path"] == post_img, b)
+s, b = call("PUT", f"/api/posts/{post1}", tg, data={"title": "Renovim", "remove_image": "true"}); check("remove_image=true removes photo", s == 200 and b["image_path"] is None, b)
+check("old post photo deleted from disk", call("GET", post_img)[0] == 404)
+s, b = call("DELETE", f"/api/posts/{post1}", tn_new); check("delete other's post 403", s == 403)
+for pid in (post1, post2):
+    s, b = call("DELETE", f"/api/posts/{pid}", tg); check("delete post", s == 200 and b["deleted"] == pid, b)
+s, b = call("DELETE", f"/api/posts/{post1}", tg); check("delete again 404", s == 404)
+s, b = call("GET", f"/api/posts?user_id={tg_id}"); check("posts gone", s == 200 and b == [], b)
+
 # --- misc errors
 s, b = call("GET", "/api/nope"); check("404 json", s == 404 and b["error"])
 s, b = call("POST", "/api/categories"); check("405 json", s == 405)
