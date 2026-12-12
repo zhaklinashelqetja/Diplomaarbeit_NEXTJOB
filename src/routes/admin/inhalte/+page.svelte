@@ -98,3 +98,46 @@
         busy = false;
     }
 
+    async function saveImage(url) {
+        await putContent('hero_image', 'all', url);
+        values.all.hero_image = url;
+        saved.all.hero_image = url;
+    }
+
+    // Foto hochladen, danach direkt als Hero-Foto speichern
+    async function uploadPhoto(event) {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = '';
+        if (!file) return;
+
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+            message = 'Nur PNG, JPG oder WEBP.';
+            return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            message = 'Das Foto ist zu groß (max. 8 MB).';
+            return;
+        }
+
+        busy = true;
+        message = 'Foto wird hochgeladen ...';
+        try {
+            const body = new FormData();
+            body.append('photo', file);
+
+            const response = await fetch(`${API_URL}/api/content/upload`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+                body
+            });
+            if (!response.ok) throw new Error(`Fehler ${response.status}`);
+
+            const result = await response.json();
+            await saveImage(`${API_URL}${result.url}`);
+            message = 'Neues Foto gespeichert.';
+        } catch (error) {
+            message = `Upload fehlgeschlagen (${error.message}).`;
+        }
+        busy = false;
+    }
+
