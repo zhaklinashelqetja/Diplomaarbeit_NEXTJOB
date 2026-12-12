@@ -194,3 +194,53 @@
                     {/if}
                 </section>
 
+                <!-- Texte pro Sprache -->
+                <section class="border border-[#2A2E38]/10 bg-white p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">Texte</h2>
+                        <div class="flex border border-[#2A2E38]/15">
+                            {#each languages as l}
+                                <button
+                                    type="button"
+                                    onclick={() => (lang = l.code)}
+                                    class="px-4 py-2 text-sm {lang === l.code ? 'bg-[#2A2E38] text-white' : 'bg-white text-[#2A2E38]/70'}"
+                                >
+                                    {l.label}
+                                </button>
+                            {/each}
+                        </div>
+                    </div>
+
+                    {#each fields as field}
+                        {@const id = `${lang}-${field.key}`}
+                        {@const isChanged = values[lang][field.key] !== saved[lang][field.key]}
+                        <div class="mt-5">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <label for={id} class="text-sm font-semibold">
+                                    {field.label}
+                                    {#if isChanged}<span class="ml-2 text-xs font-normal text-[#62AA97]">● nicht gespeichert</span>{/if}
+                                </label>
+                                <button
+                                    type="button"
+                                    onclick={() => (values[lang][field.key] = defaultText(field.key, lang))}
+                                    disabled={values[lang][field.key] === defaultText(field.key, lang)}
+                                    class="text-xs text-[#2A2E38]/50 underline underline-offset-4 hover:text-[#2A2E38] disabled:no-underline disabled:opacity-40"
+                                >
+                                    Standardtext
+                                </button>
+                            </div>
+                            <input id={id} maxlength="120" bind:value={values[lang][field.key]} class="mt-2 w-full border border-[#2A2E38]/20 px-3 py-2 text-sm" />
+                        </div>
+                    {/each}
+
+                    <button
+                        type="button"
+                        onclick={saveTexts}
+                        disabled={busy || changed.length === 0}
+                        class="mt-6 w-full bg-[#2A2E38] px-4 py-3 text-sm font-semibold text-white hover:bg-[#62AA97] disabled:opacity-40"
+                    >
+                        {changed.length === 0 ? 'Alles gespeichert' : `${changed.length} Änderung${changed.length === 1 ? '' : 'en'} speichern`}
+                    </button>
+                </section>
+            </div>
+
