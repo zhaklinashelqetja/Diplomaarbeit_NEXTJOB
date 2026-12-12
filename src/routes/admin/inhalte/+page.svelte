@@ -141,3 +141,56 @@
         busy = false;
     }
 
+    // Ersatz, solange es den Upload noch nicht gibt: Bild-URL einfügen
+    async function saveImageUrl() {
+        const url = values.all.hero_image.trim();
+        if (!url.startsWith('https://')) {
+            message = 'Die Bild-URL muss mit https:// beginnen.';
+            return;
+        }
+        busy = true;
+        try {
+            await saveImage(url);
+            message = 'Neues Foto gespeichert.';
+        } catch (error) {
+            message = `Speichern fehlgeschlagen (${error.message}).`;
+        }
+        busy = false;
+    }
+
+    async function resetImage() {
+        busy = true;
+        try {
+            await saveImage(imageFallback);
+            message = 'Standardfoto wiederhergestellt.';
+        } catch (error) {
+            message = `Speichern fehlgeschlagen (${error.message}).`;
+        }
+        busy = false;
+    }
+                <!-- Foto (gilt für alle Sprachen) -->
+                <section class="border border-[#2A2E38]/10 bg-white p-5 sm:p-6">
+                    <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">Foto</h2>
+                    <p class="mt-1 pl-3 text-xs text-[#2A2E38]/50">Gilt für alle Sprachen. PNG, JPG oder WEBP, max. 8 MB.</p>
+
+                    <div class="mt-5 flex flex-wrap items-center gap-3">
+                        <label class="cursor-pointer bg-[#2A2E38] px-4 py-2 text-sm font-semibold text-white hover:bg-[#62AA97] {busy ? 'pointer-events-none opacity-50' : ''}">
+                            Foto hochladen
+                            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange={uploadPhoto} disabled={busy} />
+                        </label>
+                        <button type="button" onclick={resetImage} disabled={busy || saved.all.hero_image === imageFallback} class="text-sm text-[#2A2E38]/60 underline underline-offset-4 hover:text-[#2A2E38] disabled:no-underline disabled:opacity-40">
+                            Standardfoto
+                        </button>
+                        <button type="button" onclick={() => (showUrl = !showUrl)} class="text-sm text-[#2A2E38]/60 underline underline-offset-4 hover:text-[#2A2E38]">
+                            oder Bild-URL
+                        </button>
+                    </div>
+
+                    {#if showUrl}
+                        <div class="mt-4 flex gap-2">
+                            <input bind:value={values.all.hero_image} aria-label="Bild-URL" placeholder="https://..." class="w-full border border-[#2A2E38]/20 px-3 py-2 text-sm" />
+                            <button type="button" onclick={saveImageUrl} disabled={busy} class="border border-[#2A2E38] px-4 py-2 text-sm font-semibold hover:bg-[#2A2E38] hover:text-white disabled:opacity-50">Speichern</button>
+                        </div>
+                    {/if}
+                </section>
+
