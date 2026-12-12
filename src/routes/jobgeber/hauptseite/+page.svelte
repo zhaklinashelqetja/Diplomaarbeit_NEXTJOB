@@ -104,6 +104,37 @@
         scrollTo({ top: 0 });
     }
 
+    async function saveJob(event) {
+        event.preventDefault();
+        saving = true;
+
+        try {
+            const body = { ...job, budget: job.budget || null, preferred_date: job.preferred_date || null };
+            let id = editId;
+
+            if (editId) {
+                await api(`/api/problems/${editId}`, 'PUT', body);
+            } else {
+                id = (await api('/api/problems', 'POST', body)).problem_id;
+            }
+
+            // Fotos gehen über den Upload-Endpunkt (Medienverarbeitung)
+            if (photos.length) {
+                const form = new FormData();
+                for (const photo of photos) form.append('photos', photo);
+                await api(`/api/problems/${id}/photos`, 'POST', form);
+            }
+
+            message = editId ? 'Auftrag gespeichert.' : 'Auftrag veröffentlicht.';
+            showJobForm = false;
+            await invalidateAll();
+        } catch (error) {
+            message = error.message;
+        } finally {
+            saving = false;
+        }
+    }
+
                 <!-- ================= Aufträge ================= -->
                 {#if tab === 'jobs'}
                     {#if showJobForm}
@@ -135,4 +166,48 @@
                                     </select>
                                 </label>
                             </div>
+
+                            <label class="block">
+                                <span class="field-label">Beschreibung</span>
+                                <textarea class="field-control rounded-lg" rows="5" bind:value={job.description} maxlength="2000" placeholder="Was soll gemacht werden?" required></textarea>
+                            </label>
+
+                            <div class="grid gap-5 sm:grid-cols-3">
+                                <label class="block">
+                                    <span class="field-label">Budget (Lek)</span>
+                                    <input class="field-control rounded-lg" type="number" min="1" bind:value={job.budget} placeholder="optional" />
+                                </label>
+                                <label class="block">
+                                    <span class="field-label">Wunschtermin</span>
+                                    <input class="field-control rounded-lg" type="date" bind:value={job.preferred_date} />
+                                </label>
+                                <label class="block">
+                                    <span class="field-label">Telefon</span>
+                                    <input class="field-control rounded-lg" type="tel" bind:value={job.contact_phone} required />
+                                </label>
+                            </div>
+
+                            <label class="block">
+                                <span class="field-label">Dringlichkeit</span>
+                                <select class="field-control rounded-lg sm:w-60" bind:value={job.urgency}>
+                                    <option value="low">Kann warten</option>
+                                    <option value="normal">Normal</option>
+                                    <option value="high">Bald</option>
+                                    <option value="emergency">Notfall</option>
+                                </select>
+                            </label>
+
+                            <label class="block">
+                                <span class="field-label">Fotos</span>
+                                <input type="file" accept="image/png,image/jpeg,image/webp" multiple onchange={(e) => (photos = [...e.currentTarget.files])} class="text-sm text-ink/60 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-cream file:px-4 file:py-2 file:font-semibold file:text-ink" />
+                            </label>
+
+                            <div class="flex justify-end gap-3 border-t border-ink/10 pt-5">
+                                <button type="button" onclick={() => (showJobForm = false)} class="rounded-lg border border-ink/20 px-5 py-2.5 text-sm font-semibold hover:bg-cream">Abbrechen</button>
+                                <button disabled={saving} class="rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark disabled:opacity-50">
+                                    {editId ? 'Speichern' : 'Veröffentlichen'}
+                                </button>
+                            </div>
+                        </form>
+                    {/if}
 
