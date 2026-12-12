@@ -48,3 +48,53 @@
     values.all.hero_image = loaded.de?.hero_image ?? imageFallback;
     saved.all.hero_image = values.all.hero_image;
 
+    // Felder der aktuellen Sprache, die noch nicht gespeichert sind
+    const changed = $derived(fields.filter((f) => values[lang][f.key] !== saved[lang][f.key]));
+
+    // Gibt es irgendwo (alle Sprachen) ungespeicherte Änderungen?
+    const anyChanges = $derived(
+        languages.some((l) => fields.some((f) => values[l.code][f.key] !== saved[l.code][f.key]))
+    );
+
+    // Warnung, wenn man die Seite mit ungespeicherten Änderungen verlässt
+    beforeNavigate(({ type, cancel }) => {
+        if (!anyChanges) return;
+        if (type === 'leave') cancel(); // Browser zeigt seine eigene Warnung
+        else if (!confirm('Ungespeicherte Änderungen verwerfen?')) cancel();
+    });
+
+    async function putContent(key, saveLang, value) {
+        const response = await fetch(`${API_URL}/api/content/${key}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({ lang: saveLang, value })
+        });
+        if (!response.ok) throw new Error(`Fehler ${response.status}`);
+    }
+
+    // Alle geänderten Texte der aktuellen Sprache speichern
+    async function saveTexts() {
+        const empty = changed.find((f) => !values[lang][f.key].trim());
+        if (empty) {
+            message = `"${empty.label}" darf nicht leer sein.`;
+            return;
+        }
+
+        busy = true;
+        message = 'Speichert ...';
+        try {
+            for (const field of changed) {
+                const value = values[lang][field.key].trim();
+                await putContent(field.key, lang, value);
+                saved[lang][field.key] = value;
+            }
+            message = 'Gespeichert. Die Startseite zeigt jetzt die neuen Texte.';
+        } catch (error) {
+            message = `Speichern fehlgeschlagen (${error.message}).`;
+        }
+        busy = false;
+    }
+
