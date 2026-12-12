@@ -135,6 +135,28 @@
         }
     }
 
+    async function cancelJob(item) {
+        if (!confirm(`„${item.title}" stornieren?`)) return;
+
+        try {
+            await api(`/api/problems/${item.problem_id}`, 'DELETE');
+            message = 'Auftrag storniert.';
+            await invalidateAll();
+        } catch (error) {
+            message = error.message;
+        }
+    }
+
+    // Bezahlung pro Auftrag über Paysera (Ziel 19), kein Abo
+    async function payJob(item) {
+        try {
+            const result = await api('/api/payments/paysera', 'POST', { problem_id: item.problem_id });
+            location.href = result.redirect_url;
+        } catch {
+            message = 'Die Bezahlung über Paysera ist noch nicht verfügbar.';
+        }
+    }
+
                 <!-- ================= Aufträge ================= -->
                 {#if tab === 'jobs'}
                     {#if showJobForm}
@@ -209,5 +231,51 @@
                                 </button>
                             </div>
                         </form>
+                    {/if}
+
+                    {#if data.jobs.length}
+                        <div class="mt-6 overflow-hidden rounded-xl border border-ink/10">
+                            <div class="hidden grid-cols-[1fr_120px_110px_170px] gap-4 bg-cream px-5 py-3 text-xs font-semibold text-ink/50 md:grid">
+                                <span>Auftrag</span><span>Budget</span><span>Status</span><span></span>
+                            </div>
+
+                            {#each data.jobs as item (item.problem_id)}
+                                <div class="grid items-center gap-3 border-t border-ink/10 px-5 py-4 first:border-t-0 md:grid-cols-[1fr_120px_110px_170px] md:gap-4 md:first:border-t">
+                                    <div class="flex min-w-0 items-center gap-4">
+                                        <div class="grid h-12 w-16 shrink-0 place-items-center overflow-hidden rounded-md bg-sage/40 font-display">
+                                            {#if item.cover_photo}
+                                                <img src={imageUrl(item.cover_photo)} alt="" class="h-full w-full object-cover" />
+                                            {:else}
+                                                {categoryName(item.category).charAt(0)}
+                                            {/if}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h3 class="truncate font-semibold">{item.title}</h3>
+                                            <p class="truncate text-sm text-ink/50">{categoryName(item.category)} · {item.neighborhood} · {item.offer_count ?? 0} Angebote</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm">{formatPrice(item.budget)}</span>
+                                    <span class="text-sm font-semibold {item.status === 'open' ? 'text-teal-dark' : 'text-ink/55'}">{statusLabels[item.status]}</span>
+                                    <div class="flex gap-4 text-sm font-semibold text-ink/60 md:justify-end">
+                                        {#if item.status === 'open'}
+                                            <button onclick={() => editJob(item.problem_id)} class="hover:text-ink">Bearbeiten</button>
+                                        {/if}
+                                        {#if ['assigned', 'in_progress', 'completed'].includes(item.status)}
+                                            <button onclick={() => payJob(item)} class="hover:text-ink">Bezahlen</button>
+                                        {/if}
+                                        {#if !['completed', 'cancelled'].includes(item.status)}
+                                            <button onclick={() => cancelJob(item)} class="hover:text-ink">Stornieren</button>
+                                        {/if}
+                                    </div>
+                                </div>
+                            {/each}
+                        </div>
+                    {:else if !showJobForm}
+                        <div class="mt-6 rounded-xl border border-ink/10 px-6 py-12 text-center">
+                            <img src="/images/carpenter-workshop.jpg" alt="" class="mx-auto aspect-[3/2] w-56 rounded-lg object-cover" />
+                            <h3 class="mt-5 font-display text-xl font-medium">Noch kein Auftrag</h3>
+                            <p class="mx-auto mt-2 max-w-sm text-sm text-ink/60">Beschreib, was zu tun ist. Jobnehmer aus deiner Nähe schicken dir Angebote.</p>
+                            <button onclick={newJob} class="mt-5 rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark">Ersten Auftrag erstellen</button>
+                        </div>
                     {/if}
 
