@@ -2,6 +2,7 @@ from flask import Blueprint, g, jsonify, request
 
 from auth import admin_required, login_required, verified_required, worker_required
 from db import call_proc, execute, fetch_all, fetch_one
+from routes.user_routes import save_image
 from translations import localize_rows
 
 bp = Blueprint("misc", __name__, url_prefix="/api")
@@ -261,3 +262,84 @@ def deactivate_user(user_id):
 def activate_user(user_id):
     execute("UPDATE users SET is_active=TRUE WHERE user_id=%s", (user_id,))
     return jsonify({"activated": user_id})
+
+# ---------- homepage content (CMS, admin page /admin/inhalte) ----------
+# Only the hero is editable. Text keys have the same names as in Paraglide
+# (messages/*.json), so a missing row = the homepage shows the normal text.
+
+TEXT_KEYS = {"home_hero_title1", "home_hero_title2",
+             "home_hero_description1", "home_hero_description2"}
+IMAGE_KEYS = {"hero_image"}                 # one photo for all languages
+CONTENT_LANGS = {"de", "en", "sq"}
+DEFAULT_HERO_IMAGE = "/images/creative-work.jpg"
+
+
+def _content_key_error(key, lang):
+    """None if key + lang fit together, otherwise the error text."""
+    if key in TEXT_KEYS:
+        return None if lang in CONTENT_LANGS else "lang must be de, en or sq"
+    if key in IMAGE_KEYS:
+        return None if lang == "all" else "lang must be 'all' for images"
+    return "Unknown key"
+
+
+@bp.get("/content")
+def get_content():
+    """Public. {key: value} for one language plus the images (lang='all').
+    Empty table -> {} with 200."""
+    lang = request.args.get("lang")
+    if lang not in CONTENT_LANGS:
+        return jsonify({"error": "Unknown lang"}), 400
+    rows = fetch_all("SELECT `key`, value FROM site_content "
+                     "WHERE lang IN (%s, 'all')", (lang,))
+    return jsonify({r["key"]: r["value"] for r in rows})
+
+
+@bp.put("/content/<key>")
+@admin_required
+def put_content(key):
+    d = request.get_json(silent=True) or {}
+    lang = d.get("lang")
+    err = _content_key_error(key, lang)
+    if err:
+        return jsonify({"error": err}), 400
+    value = d.get("value")
+    value = value.strip() if isinstance(value, str) else ""
+    if not value:
+        return jsonify({"error": "value required"}), 400
+    if len(value) > 1000:
+        return jsonify({"error": "value too long (max 1000)"}), 400
+    if key in IMAGE_KEYS and not (value.startswith("https://")
+                                  or value == DEFAULT_HERO_IMAGE):
+        return jsonify({"error": "Image must be an https:// URL "
+                                 f"or {DEFAULT_HERO_IMAGE}"}), 400
+    # insert or replace (PK = key + lang)
+    execute("INSERT INTO site_content (`key`, lang, value) VALUES (%s,%s,%s) "
+            "ON DUPLICATE KEY UPDATE value = VALUES(value)", (key, lang, value))
+    return jsonify({"key": key, "lang": lang, "value": value})
+
+
+@bp.delete("/content/<key>")
+@admin_required
+def delete_content(key):
+    """Removes the row -> the homepage shows the normal text again."""
+    lang = request.args.get("lang")
+    err = _content_key_error(key, lang)
+    if err:
+        return jsonify({"error": err}), 400
+    execute("DELETE FROM site_content WHERE `key`=%s AND lang=%s", (key, lang))
+    return jsonify({"deleted": key, "lang": lang})
+
+
+@bp.post("/content/upload")
+@admin_required
+def upload_content_image():
+    """Only stores the photo. The frontend then saves the URL with
+    PUT /content/hero_image (lang='all'). 8 MB limit = MAX_CONTENT_LENGTH."""
+    file = request.files.get("photo")
+    if not file:
+        return jsonify({"error": "No file in field 'photo'"}), 400
+    path = save_image(file, "content")
+    if path is None:
+        return jsonify({"error": "Only png/jpg/jpeg/webp allowed"}), 400
+    return jsonify({"url": path}), 201

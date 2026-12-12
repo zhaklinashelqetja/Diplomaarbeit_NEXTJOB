@@ -158,6 +158,18 @@ Result: `{sentiment, sentiment_confidence, categories: [{category, polarity, sco
 | POST 🛡 | `/analysis/reviews/<id>` | – | analyze + save one review again |
 | POST 🛡 | `/analysis/run` | – | `{analyzed}` — every review without a result or with a result from an older model version |
 
+## Homepage content (CMS)
+Admin page `/admin/inhalte`. Only the hero is editable: `home_hero_title1`, `home_hero_title2`,
+`home_hero_description1`, `home_hero_description2` (lang `de`/`en`/`sq`, same names as in Paraglide)
+and `hero_image` (lang `all`). No row = the frontend shows the normal Paraglide text.
+
+| Method | Endpoint | Body | Returns |
+|---|---|---|---|
+| GET | `/content?lang=de` | – | `{key: value}` for that language + the `lang='all'` rows · empty table `{}` · unknown lang 400 `{"error": "Unknown lang"}` |
+| PUT 🛡 | `/content/<key>` | lang, value | `{key, lang, value}` · insert or replace · value 1–1000 chars · `hero_image` only `https://…` or `/images/creative-work.jpg` |
+| DELETE 🛡 | `/content/<key>?lang=de` | – | `{deleted, lang}` → normal text again |
+| POST 🛡 | `/content/upload` | multipart `photo` (png/jpg/jpeg/webp, max 8 MB) | 201 `{url: "/uploads/content/…"}` · writes nothing to `site_content` (frontend then calls the PUT) |
+
 ## Admin
 | Method | Endpoint | Returns |
 |---|---|---|
