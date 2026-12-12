@@ -183,6 +183,44 @@
         postImage = null;
     }
 
+    async function savePost(event) {
+        event.preventDefault();
+        saving = true;
+
+        try {
+            const form = new FormData();
+            form.append('title', post.title);
+            form.append('caption', post.caption);
+            form.append('hashtags', hashtags(post.hashtags).join(' '));
+            if (postImage) form.append('image', postImage);
+
+            if (postEditId) {
+                await api(`/api/posts/${postEditId}`, 'PUT', form);
+            } else {
+                await api('/api/posts', 'POST', form);
+            }
+
+            message = 'Beitrag gespeichert.';
+            resetPost();
+            await invalidateAll();
+        } catch (error) {
+            message = error.message;
+        } finally {
+            saving = false;
+        }
+    }
+
+    async function deletePost(item) {
+        if (!confirm(`Beitrag „${item.title}" löschen?`)) return;
+
+        try {
+            await api(`/api/posts/${item.post_id}`, 'DELETE');
+            await invalidateAll();
+        } catch (error) {
+            message = error.message;
+        }
+    }
+</script>
                 <!-- ================= Aufträge ================= -->
                 {#if tab === 'jobs'}
                     {#if showJobForm}
@@ -332,3 +370,35 @@
                         </div>
                     </form>
 
+                    <div class="mt-4 space-y-4">
+                        {#each data.posts as item (item.post_id)}
+                            <article class="overflow-hidden rounded-xl border border-ink/10">
+                                <div class="p-5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="grid size-10 place-items-center rounded-full bg-sage text-sm font-semibold">{initials}</div>
+                                        <div>
+                                            <p class="text-sm font-semibold">{name}</p>
+                                            <p class="text-xs text-ink/50">{new Date(item.created_at).toLocaleDateString('de-DE')}</p>
+                                        </div>
+                                        <div class="ml-auto flex gap-4 text-sm font-semibold text-ink/55">
+                                            <button onclick={() => editPost(item)} class="hover:text-ink">Bearbeiten</button>
+                                            <button onclick={() => deletePost(item)} class="hover:text-ink">Löschen</button>
+                                        </div>
+                                    </div>
+                                    <h3 class="mt-4 font-display text-lg font-medium">{item.title}</h3>
+                                    {#if item.caption}<p class="mt-1 whitespace-pre-wrap leading-7">{item.caption}</p>{/if}
+                                    {#if item.hashtags}<p class="mt-2 text-sm font-semibold text-teal-dark">{hashtags(item.hashtags).join(' ')}</p>{/if}
+                                </div>
+                                {#if item.image_path}
+                                    <img src={imageUrl(item.image_path)} alt="" class="max-h-[480px] w-full object-cover" />
+                                {/if}
+                            </article>
+                        {:else}
+                            <p class="py-10 text-center text-sm text-ink/50">Noch keine Beiträge.</p>
+                        {/each}
+                    </div>
+                {/if}
+            </main>
+        </div>
+    {/if}
+</div>
