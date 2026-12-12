@@ -157,6 +157,32 @@
         }
     }
 
+    // ---------- Beiträge ----------
+
+    let post = $state({ title: '', caption: '', hashtags: '' });
+    let postImage = $state(null);
+    let postEditId = $state(null);
+
+    function hashtags(text) {
+        return (text ?? '')
+            .split(/[\s,]+/)
+            .filter(Boolean)
+            .map((tag) => `#${tag.replace(/^#+/, '')}`);
+    }
+
+    function editPost(item) {
+        post = { title: item.title, caption: item.caption ?? '', hashtags: item.hashtags ?? '' };
+        postEditId = item.post_id;
+        postImage = null;
+        scrollTo({ top: 0 });
+    }
+
+    function resetPost() {
+        post = { title: '', caption: '', hashtags: '' };
+        postEditId = null;
+        postImage = null;
+    }
+
                 <!-- ================= Aufträge ================= -->
                 {#if tab === 'jobs'}
                     {#if showJobForm}
@@ -278,4 +304,31 @@
                             <button onclick={newJob} class="mt-5 rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-dark">Ersten Auftrag erstellen</button>
                         </div>
                     {/if}
+
+                <!-- ================= Beiträge ================= -->
+                {:else}
+                    <form onsubmit={savePost} class="mt-6 rounded-xl border border-ink/10 p-5">
+                        <div class="flex gap-4">
+                            <div class="grid size-10 shrink-0 place-items-center rounded-full bg-sage text-sm font-semibold">{initials}</div>
+                            <div class="flex-1 space-y-1">
+                                <input bind:value={post.title} maxlength="100" required placeholder="Worüber möchtest du berichten?" class="w-full border-0 p-1 text-lg font-semibold placeholder:text-ink/40 focus:ring-0" />
+                                <textarea bind:value={post.caption} maxlength="600" rows="3" placeholder="Erzähl mehr dazu …" class="w-full resize-none border-0 p-1 placeholder:text-ink/40 focus:ring-0"></textarea>
+                                <input bind:value={post.hashtags} placeholder="#hashtags" class="w-full border-0 p-1 text-sm text-teal-dark placeholder:text-ink/40 focus:ring-0" />
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between border-t border-ink/10 pt-3">
+                            <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink/60 hover:text-ink">
+                                <ImagePlus size={18} /> {postImage ? postImage.name : 'Foto'}
+                                <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange={(e) => (postImage = e.currentTarget.files[0])} />
+                            </label>
+                            <div class="flex gap-2">
+                                {#if postEditId}
+                                    <button type="button" onclick={resetPost} class="rounded-lg border border-ink/20 px-4 py-2 text-sm font-semibold">Abbrechen</button>
+                                {/if}
+                                <button disabled={saving} class="rounded-lg bg-teal px-5 py-2 text-sm font-semibold text-white hover:bg-teal-dark disabled:opacity-50">
+                                    {postEditId ? 'Speichern' : 'Posten'}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
 
