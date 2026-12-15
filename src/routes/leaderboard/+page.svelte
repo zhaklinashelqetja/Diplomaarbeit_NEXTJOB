@@ -58,134 +58,102 @@
 
 <div class="min-h-screen bg-[#F5F1EE] text-[#2A2E38] pb-20">
 
-    
+    <!-- HERO -->
+    <section class="px-5 pt-8 sm:px-10 lg:px-16 lg:pt-12">
+        <div class="mx-auto max-w-7xl">
 
-<!-- HERO -->
-<section class="px-5 pt-8 sm:px-10 lg:px-16 lg:pt-12">
-    <div class="mx-auto max-w-7xl">
+            <div class="relative isolate overflow-hidden bg-[#E8ECE5]">
 
-        <div class="relative isolate overflow-hidden bg-[#E8ECE5]">
+                <!-- Decorative background -->
+                <div class="pointer-events-none absolute -right-20 top-10 h-[420px] w-[420px] rounded-full border border-[#7C8D78]/20"></div>
+                <div class="pointer-events-none absolute -right-8 top-22 h-[320px] w-[320px] rounded-full border border-[#7C8D78]/20"></div>
+                <div class="pointer-events-none absolute right-12 top-32 h-[220px] w-[220px] rounded-full bg-[#A8B79E]/40 blur-[2px]"></div>
 
-            <!-- Decorative background -->
-            <div class="pointer-events-none absolute -right-20 top-10 h-[420px] w-[420px] rounded-full border border-[#7C8D78]/20"></div>
-            <div class="pointer-events-none absolute -right-8 top-22 h-[320px] w-[320px] rounded-full border border-[#7C8D78]/20"></div>
-            <div class="pointer-events-none absolute right-12 top-32 h-[220px] w-[220px] rounded-full bg-[#A8B79E]/40 blur-[2px]"></div>
-
-            <div class="pointer-events-none absolute right-10 top-10 select-none text-[230px] font-black leading-none tracking-[-20px] text-[#2A2E38]/[0.045] sm:right-20 sm:text-[310px]">
-                01
-            </div>
-
-            <!-- Top line -->
-            <div class="relative z-10 flex items-center justify-between border-b border-[#2A2E38]/15 px-7 py-6 sm:px-12 lg:px-16">
-                <div class="flex items-center gap-3">
-                    <span class="h-2.5 w-2.5 rounded-full bg-[#62AA97]"></span>
-                    <span class="text-xs font-bold uppercase tracking-[2.5px] text-[#2A2E38]">
-                        NEXTJOB / {m.leaderboard_community()}
-                    </span>
+                <div class="pointer-events-none absolute right-10 top-10 select-none text-[230px] font-black leading-none tracking-[-20px] text-[#2A2E38]/[0.045] sm:right-20 sm:text-[310px]">
+                    01
                 </div>
 
-                <span class="hidden text-xs font-semibold uppercase tracking-[2px] text-[#7C8D78] sm:block">
-                    SHKODËR · ALBANIA
-                </span>
-            </div>
+                <!-- Top line -->
+                <div class="relative z-10 flex items-center border-b border-[#2A2E38]/15 px-7 py-6 sm:px-12 lg:px-16">
+                    <div class="flex items-center gap-3">
+                        <span class="h-2.5 w-2.5 rounded-full bg-[#62AA97]"></span>
+                        <span class="text-xs font-bold uppercase tracking-[2.5px] text-[#2A2E38]">
+                            NEXTJOB COMMUNITY
+                        </span>
+                    </div>
+                </div>
 
-            <!-- Main content -->
-            <div class="relative z-10 px-7 pb-10 pt-12 sm:px-12 sm:pb-14 sm:pt-16 lg:px-16 lg:pt-20">
+                <!-- Main content -->
+                <div class="relative z-10 px-7 pb-10 pt-12 sm:px-12 sm:pb-14 sm:pt-16 lg:px-16 lg:pt-20">
 
-                <p class="mb-6 text-xs font-bold uppercase tracking-[3px] text-[#7C8D78]">
-                    {m.leaderboard_ranking()}
-                </p>
-
-                <h1 class="max-w-5xl text-5xl font-black leading-[0.98] tracking-[-2.5px] text-[#2A2E38] sm:text-7xl lg:text-[88px]">
-                    {m.leaderboard_top()}
-                    <span class="relative inline-block text-[#7C8D78]">
-                        {#if activeTab === 'workers'}
-                            {m.leaderboard_hero_workers()}
-                        {:else}
-                            {m.leaderboard_hero_employers()}
-                        {/if}
-                        <span class="absolute -bottom-2 left-0 h-1.5 w-2/3 bg-[#62AA97]"></span>
-                    </span>
-                </h1>
-
-                <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-
-                    <p class="max-w-xl text-base leading-8 text-[#626C63] sm:text-lg">
-                        {m.leaderboard_hero_description()}
+                    <p class="mb-6 text-xs font-bold uppercase tracking-[3px] text-[#7C8D78]">
+                        {m.leaderboard_ranking()}
                     </p>
 
-                    <div class="flex items-center gap-4">
-                        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#2A2E38] text-[#A8B79E]">
-                            <span class="text-lg font-bold">01</span>
+                    <h1 class="max-w-5xl text-5xl font-black leading-[0.98] tracking-[-2.5px] text-[#2A2E38] sm:text-7xl lg:text-[88px]">
+                        {m.leaderboard_top()}
+                        <span class="relative inline-block text-[#7C8D78]">
+                            {#if activeTab === 'workers'}
+                                {m.leaderboard_hero_workers()}
+                            {:else}
+                                {m.leaderboard_hero_employers()}
+                            {/if}
+                            <span class="absolute -bottom-2 left-0 h-1.5 w-2/3 bg-[#62AA97]"></span>
+                        </span>
+                    </h1>
+
+                    <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+
+                        <p class="max-w-xl text-base leading-8 text-[#626C63] sm:text-lg">
+                            {m.leaderboard_hero_description()}
+                        </p>
+
+                        <div class="flex items-center gap-4">
+                            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#2A2E38] text-[#A8B79E]">
+                                <span class="text-lg font-bold">01</span>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-[2px] text-[#7C8D78]">
+                                    {m.leaderboard_rank()}
+                                </p>
+                                <p class="mt-1 text-sm font-semibold text-[#2A2E38]">
+                                    {m.leaderboard_recognition()}
+                                </p>
+                            </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Bottom statistics strip -->
+                <div class="relative z-10 grid grid-cols-1 bg-[#2A2E38] sm:grid-cols-2">
+
+                    <div class="flex items-center justify-between border-b border-white/10 px-7 py-7 sm:border-b-0 sm:border-r sm:px-10 lg:px-12">
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-[2px] text-[#7C8D78]">
-                                {m.leaderboard_rank()}
+                            <p class="text-3xl font-black text-[#A8B79E] sm:text-4xl">
+                                {currentList.length}
                             </p>
-                            <p class="mt-1 text-sm font-semibold text-[#2A2E38]">
-                                {m.leaderboard_recognition()}
+                            <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
+                                {activeTab === 'workers' ? m.leaderboard_workers() : m.leaderboard_employers()}
                             </p>
                         </div>
                     </div>
+
+                    <div class="flex items-center justify-between px-7 py-7 sm:px-10 lg:px-12">
+                        <div>
+                            <p class="text-3xl font-black text-white sm:text-4xl">
+                                {Math.min(currentList.length, 3).toString().padStart(2, '0')}
+                            </p>
+                            <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
+                                {m.leaderboard_top_performer()}
+                            </p>
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
-            <!-- Bottom statistics strip -->
-            <div class="relative z-10 grid grid-cols-1 bg-[#2A2E38] sm:grid-cols-3">
-
-                <div class="flex items-center justify-between border-b border-white/10 px-7 py-7 sm:border-b-0 sm:border-r sm:px-10 lg:px-12">
-                    <div>
-                        <p class="text-3xl font-black text-[#A8B79E] sm:text-4xl">
-                            {currentList.length}
-                        </p>
-                        <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
-                            {activeTab === 'workers' ? m.leaderboard_workers() : m.leaderboard_employers()}
-                        </p>
-                    </div>
-                    <span class="text-xs font-bold text-white/30">01</span>
-                </div>
-
-                <div class="flex items-center justify-between border-b border-white/10 px-7 py-7 sm:border-b-0 sm:border-r sm:px-10 lg:px-12">
-                    <div>
-                        <p class="text-3xl font-black text-white sm:text-4xl">
-                            {Math.min(currentList.length, 3).toString().padStart(2, '0')}
-                        </p>
-                        <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
-                            {m.leaderboard_top_performer()}
-                        </p>
-                    </div>
-                    <span class="text-xs font-bold text-white/30">02</span>
-                </div>
-
-                <div class="flex items-center justify-between px-7 py-7 sm:px-10 lg:px-12">
-                    <div>
-                        <p class="text-3xl font-black text-white sm:text-4xl">
-                            NEXTJOB
-                        </p>
-                        <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
-                            {m.leaderboard_community()}
-                        </p>
-                    </div>
-                    <span class="text-xs font-bold text-white/30">03</span>
-                </div>
-
-            </div>
         </div>
-
-        <!-- Section transition -->
-        <div class="flex items-center justify-between border-b border-[#DCD6D0] py-5">
-            <span class="text-xs font-bold uppercase tracking-[2px] text-[#7C8D78]">
-                NEXTJOB — COMMUNITY
-            </span>
-            <span class="text-xs font-medium text-[#747985]">
-                {m.leaderboard_members({ count: currentList.length })}
-            </span>
-        </div>
-
-    </div>
-</section>
-
-
+    </section>
 
     <!-- RANKING SECTION -->
     <section class="mx-auto max-w-7xl px-5 pt-20 sm:px-10 lg:px-16 lg:pt-28">
@@ -348,10 +316,6 @@
                                 <span class="text-xs font-bold uppercase tracking-[2px]">
                                     {i === 0 ? m.leaderboard_top_performer() : m.leaderboard_position({ position: i + 1 })}
                                 </span>
-
-                                <span class="text-xs text-[#747985]">
-                                    NEXTJOB
-                                </span>
                             </div>
                         </article>
                     {/each}
@@ -457,10 +421,6 @@
 
         <!-- FOOTER -->
         <div class="mt-12 flex flex-col justify-between gap-4 border-t border-[#DCD6D0] pt-6 sm:flex-row sm:items-center">
-            <p class="text-xs uppercase tracking-[2px] text-[#858995]">
-                {m.leaderboard_footer_community()}
-            </p>
-
             <p class="text-xs text-[#858995]">
                 {m.leaderboard_footer_slogan()}
             </p>
