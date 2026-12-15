@@ -306,3 +306,51 @@
   {/each}
  </div>
 </section>
+
+
+<!-- JOBGEBER -->
+<section id="jobgeber" class="bg-[#2A2E38] px-5 py-20 text-[#F5F1EE] sm:px-8 md:px-[7%] md:py-28">
+ <div class="mx-auto grid max-w-[1440px] items-center gap-14 lg:grid-cols-2 lg:gap-[9%]">
+  <div class="relative min-h-[420px] overflow-hidden bg-cover bg-center md:min-h-[650px]"
+   style="background-image: url('https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=85')">
+   <div class="absolute inset-0 bg-gradient-to-t from-[#202A2F]/70 via-transparent to-transparent"></div>
+   <div class="absolute bottom-6 left-6 right-6 border-l-4 border-[#62AA97] bg-[#202A2F]/90 p-6 text-white">
+    <span class="text-sm font-bold uppercase tracking-[2px] text-[#A8B79E]">{m.landing_for_employers()}</span>
+    <p class="mb-0 mt-3 text-2xl font-bold md:text-3xl">{m.landing_employer_image()}</p>
+   </div>
+  </div>
+
+  <div>
+   <div class="text-sm font-bold uppercase tracking-[2px] text-[#A8B79E]">{m.landing_employer_label()}</div>
+
+   <h2 class="my-8 text-4xl font-bold leading-tight tracking-[-2px] sm:text-5xl md:text-6xl">
+    {m.landing_employer_title1()}
+    <span class="block text-[#62AA97]">{m.landing_employer_title2()}</span>
+   </h2>
+
+   <p class="mb-10 text-lg leading-9 text-[#C0C2C8] md:text-xl">{m.landing_employer_text()}</p>
+
+   <div class="mb-10">
+    {#each [
+     {title:m.landing_employer_step1(),text:m.landing_employer_step1_text()},
+     {title:m.landing_employer_step2(),text:m.landing_employer_step2_text()},
+     {title:m.landing_publish_job(),text:m.landing_employer_step3_text()},
+     {title:m.landing_employer_step4(),text:m.landing_employer_step4_text()},
+     {title:m.landing_employer_step5(),text:m.landing_employer_step5_text()}
+    ] as instruction,i}
+     <div class="flex gap-5 border-b border-white/15 py-6">
+      <span class="pt-1 text-base font-bold text-[#62AA97]">0{i+1}</span>
+      <div>
+       <h3 class="mb-2 text-xl font-bold">{instruction.title}</h3>
+       <p class="m-0 text-base leading-8 text-[#C0C2C8]">{instruction.text}</p>
+      </div>
+     </div>
+    {/each}
+   </div>
+
+   <a href="/register" class="inline-flex min-h-[60px] items-center gap-4 bg-[#62AA97] px-8 py-4 text-lg font-bold text-white transition hover:bg-[#A8B79E] hover:text-[#2A2E38]">
+    {m.landing_publish_now()} <ArrowUpRight size={22}/>
+   </a>
+  </div>
+ </div>
+</section>
