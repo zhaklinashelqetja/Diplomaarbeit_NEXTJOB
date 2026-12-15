@@ -432,3 +432,41 @@
   {/each}
  </div>
 </section>
+
+
+<!-- FAQ -->
+<section id="faq" class="bg-[#F5F1EE] px-5 py-20 sm:px-8 md:px-[7%] md:py-28">
+ <div class="text-sm font-bold uppercase tracking-[2px] text-[#66766A]">{m.landing_faq_label()}</div>
+
+ <div class="mt-10 grid gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:gap-[10%]">
+  <div>
+   <h2 class="text-4xl font-bold leading-tight tracking-[-2px] sm:text-5xl md:text-6xl">{m.landing_faq_title()}</h2>
+   <p class="my-7 text-lg leading-9 text-[#777982] md:text-xl">{m.landing_faq_text()}</p>
+
+   <a href="/register" class="inline-flex items-center gap-3 border-b-2 border-[#62AA97] pb-3 text-lg font-bold transition hover:text-[#62AA97]">
+    {m.landing_try_platform()} <ArrowRight size={21}/>
+   </a>
+  </div>
+
+  <div>
+   {#each faqs as faq,i}
+    <article class="mb-3 border border-[#DCE3DC] bg-white px-6 transition hover:border-[#A8B79E] md:px-8">
+     <button
+      class="flex min-h-[80px] w-full cursor-pointer items-center justify-between gap-5 bg-transparent py-6 text-left text-lg font-bold text-[#2A2E38] md:text-xl"
+      onclick={() => openFaq = openFaq === i ? null : i}
+      aria-expanded={openFaq === i}
+     >
+      <span>{faq.question}</span>
+      <ChevronDown size={23} class={`shrink-0 text-[#62AA97] transition-transform ${openFaq === i ? 'rotate-180' : ''}`}/>
+     </button>
+
+     {#if openFaq === i}
+      <div class="border-t border-[#DCE3DC] pb-7 pt-5">
+       <p class="m-0 text-base leading-8 text-[#777982] md:text-lg">{faq.answer}</p>
+      </div>
+     {/if}
+    </article>
+   {/each}
+  </div>
+ </div>
+</section>
