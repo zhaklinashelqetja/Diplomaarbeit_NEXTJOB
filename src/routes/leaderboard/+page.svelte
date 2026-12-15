@@ -58,119 +58,134 @@
 
 <div class="min-h-screen bg-[#F5F1EE] text-[#2A2E38] pb-20">
 
-    <!-- HERO -->
-    <section class="px-5 pt-8 sm:px-10 lg:px-16 lg:pt-14">
-        <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+    
 
-            <!-- HERO TEXT -->
-            <div class="relative flex flex-col justify-between overflow-hidden rounded-none bg-[#2A2E38] p-8 text-[#F5F1EE] sm:p-12 lg:min-h-[430px]">
+<!-- HERO -->
+<section class="px-5 pt-8 sm:px-10 lg:px-16 lg:pt-12">
+    <div class="mx-auto max-w-7xl">
 
-                <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/5"></div>
-                <div class="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/5"></div>
-                <div class="absolute bottom-0 right-0 h-64 w-64 bg-[#A8B79E]/5 blur-3xl"></div>
+        <div class="relative isolate overflow-hidden bg-[#E8ECE5]">
 
-                <div class="relative">
-                    <p class="mb-8 flex items-center gap-3 text-xs font-bold uppercase tracking-[3px] text-[#A8B79E]">
-                        <span class="h-2 w-2 rounded-full bg-[#A8B79E]"></span>
-                        {m.leaderboard_community()}
-                    </p>
+            <!-- Decorative background -->
+            <div class="pointer-events-none absolute -right-20 top-10 h-[420px] w-[420px] rounded-full border border-[#7C8D78]/20"></div>
+            <div class="pointer-events-none absolute -right-8 top-22 h-[320px] w-[320px] rounded-full border border-[#7C8D78]/20"></div>
+            <div class="pointer-events-none absolute right-12 top-32 h-[220px] w-[220px] rounded-full bg-[#A8B79E]/40 blur-[2px]"></div>
 
-                    <h1 class="text-5xl font-black leading-[0.95] tracking-[-2px] sm:text-6xl lg:text-7xl">
-                        {#if activeTab === 'workers'}
-                            {m.leaderboard_top()}
-                            <br />
-                            <span class="text-[#A8B79E]">{m.leaderboard_hero_workers()}</span>
-                        {:else}
-                            {m.leaderboard_top()}
-                            <br />
-                            <span class="text-[#A8B79E]">{m.leaderboard_hero_employers()}</span>
-                        {/if}
-                    </h1>
-
-                    <p class="mt-7 max-w-md text-sm leading-7 text-[#D5D8DF] sm:text-base">
-                        {m.leaderboard_hero_description()}
-                    </p>
-                </div>
-
-                <div class="relative mt-10 flex items-end justify-between border-t border-white/10 pt-5">
-                    <div>
-                        <p class="text-xs uppercase tracking-[2px] text-[#A8B79E]">
-                            {activeTab === 'workers' ? m.leaderboard_workers() : m.leaderboard_employers()}
-                        </p>
-                        <p class="mt-2 text-sm text-white/70">
-                            {m.leaderboard_members({ count: currentList.length })}
-                        </p>
-                    </div>
-
-                    <Trophy size={36} strokeWidth={1} class="text-[#A8B79E]" />
-                </div>
+            <div class="pointer-events-none absolute right-10 top-10 select-none text-[230px] font-black leading-none tracking-[-20px] text-[#2A2E38]/[0.045] sm:right-20 sm:text-[310px]">
+                01
             </div>
 
-            <!-- HERO SIDE -->
-            <div class="relative overflow-hidden rounded-none bg-[#DCE3D8] p-8 sm:p-10 lg:min-h-[430px]">
+            <!-- Top line -->
+            <div class="relative z-10 flex items-center justify-between border-b border-[#2A2E38]/15 px-7 py-6 sm:px-12 lg:px-16">
+                <div class="flex items-center gap-3">
+                    <span class="h-2.5 w-2.5 rounded-full bg-[#62AA97]"></span>
+                    <span class="text-xs font-bold uppercase tracking-[2.5px] text-[#2A2E38]">
+                        NEXTJOB / {m.leaderboard_community()}
+                    </span>
+                </div>
 
-                <div class="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#A8B79E]/40 blur-3xl"></div>
+                <span class="hidden text-xs font-semibold uppercase tracking-[2px] text-[#7C8D78] sm:block">
+                    SHKODËR · ALBANIA
+                </span>
+            </div>
 
-                <div class="relative flex h-full flex-col justify-between">
-                    <div class="flex items-start justify-between">
-                        <span class="text-xs font-bold uppercase tracking-[2px] text-[#647565]">
-                            {m.leaderboard_ranking()}
-                        </span>
+            <!-- Main content -->
+            <div class="relative z-10 px-7 pb-10 pt-12 sm:px-12 sm:pb-14 sm:pt-16 lg:px-16 lg:pt-20">
 
-                        <span class="text-sm text-[#647565]">01 — 03</span>
-                    </div>
+                <p class="mb-6 text-xs font-bold uppercase tracking-[3px] text-[#7C8D78]">
+                    {m.leaderboard_ranking()}
+                </p>
 
-                    <div class="py-10">
-                        <div class="mb-6 flex items-end justify-center gap-3">
+                <h1 class="max-w-5xl text-5xl font-black leading-[0.98] tracking-[-2.5px] text-[#2A2E38] sm:text-7xl lg:text-[88px]">
+                    {m.leaderboard_top()}
+                    <span class="relative inline-block text-[#7C8D78]">
+                        {#if activeTab === 'workers'}
+                            {m.leaderboard_hero_workers()}
+                        {:else}
+                            {m.leaderboard_hero_employers()}
+                        {/if}
+                        <span class="absolute -bottom-2 left-0 h-1.5 w-2/3 bg-[#62AA97]"></span>
+                    </span>
+                </h1>
 
-                            <!-- SECOND -->
-                            <div class="flex flex-col items-center">
-                                <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-[#2A2E38]/10 bg-[#F5F1EE] text-xl font-bold text-[#2A2E38] sm:h-20 sm:w-20">
-                                    02
-                                </div>
-                                <div class="h-24 w-20 bg-[#8FB0C4] sm:h-28 sm:w-28"></div>
-                            </div>
+                <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
 
-                            <!-- FIRST -->
-                            <div class="flex flex-col items-center">
-                                <div class="mb-3 flex h-20 w-20 items-center justify-center rounded-full border border-[#2A2E38]/10 bg-[#F5F1EE] text-2xl font-black text-[#2A2E38] sm:h-24 sm:w-24">
-                                    01
-                                </div>
-                                <div class="flex h-36 w-24 items-center justify-center bg-[#A8B79E] sm:h-44 sm:w-32">
-                                    <Trophy size={44} strokeWidth={1} class="text-[#2A2E38]" />
-                                </div>
-                            </div>
+                    <p class="max-w-xl text-base leading-8 text-[#626C63] sm:text-lg">
+                        {m.leaderboard_hero_description()}
+                    </p>
 
-                            <!-- THIRD -->
-                            <div class="flex flex-col items-center">
-                                <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-[#2A2E38]/10 bg-[#F5F1EE] text-xl font-bold text-[#2A2E38] sm:h-20 sm:w-20">
-                                    03
-                                </div>
-                                <div class="h-16 w-20 bg-[#C7A58C] sm:h-20 sm:w-28"></div>
-                            </div>
+                    <div class="flex items-center gap-4">
+                        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#2A2E38] text-[#A8B79E]">
+                            <span class="text-lg font-bold">01</span>
                         </div>
-
-                        <div class="text-center">
-                            <h2 class="text-2xl font-black tracking-tight sm:text-3xl">
-                                {m.leaderboard_recognition()}<br />{m.leaderboard_performance()}
-                            </h2>
-                            <p class="mt-3 text-sm text-[#647565]">
-                                {m.leaderboard_quality()}
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[2px] text-[#7C8D78]">
+                                {m.leaderboard_rank()}
+                            </p>
+                            <p class="mt-1 text-sm font-semibold text-[#2A2E38]">
+                                {m.leaderboard_recognition()}
                             </p>
                         </div>
                     </div>
-
-                    <div class="flex items-center justify-between border-t border-[#2A2E38]/10 pt-5">
-                        <span class="text-xs uppercase tracking-[2px] text-[#647565]">
-                            NEXTJOB
-                        </span>
-
-                        <ArrowUpRight size={24} strokeWidth={1.3} />
-                    </div>
                 </div>
             </div>
+
+            <!-- Bottom statistics strip -->
+            <div class="relative z-10 grid grid-cols-1 bg-[#2A2E38] sm:grid-cols-3">
+
+                <div class="flex items-center justify-between border-b border-white/10 px-7 py-7 sm:border-b-0 sm:border-r sm:px-10 lg:px-12">
+                    <div>
+                        <p class="text-3xl font-black text-[#A8B79E] sm:text-4xl">
+                            {currentList.length}
+                        </p>
+                        <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
+                            {activeTab === 'workers' ? m.leaderboard_workers() : m.leaderboard_employers()}
+                        </p>
+                    </div>
+                    <span class="text-xs font-bold text-white/30">01</span>
+                </div>
+
+                <div class="flex items-center justify-between border-b border-white/10 px-7 py-7 sm:border-b-0 sm:border-r sm:px-10 lg:px-12">
+                    <div>
+                        <p class="text-3xl font-black text-white sm:text-4xl">
+                            {Math.min(currentList.length, 3).toString().padStart(2, '0')}
+                        </p>
+                        <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
+                            {m.leaderboard_top_performer()}
+                        </p>
+                    </div>
+                    <span class="text-xs font-bold text-white/30">02</span>
+                </div>
+
+                <div class="flex items-center justify-between px-7 py-7 sm:px-10 lg:px-12">
+                    <div>
+                        <p class="text-3xl font-black text-white sm:text-4xl">
+                            NEXTJOB
+                        </p>
+                        <p class="mt-2 text-xs font-semibold uppercase tracking-[1.5px] text-white/60">
+                            {m.leaderboard_community()}
+                        </p>
+                    </div>
+                    <span class="text-xs font-bold text-white/30">03</span>
+                </div>
+
+            </div>
         </div>
-    </section>
+
+        <!-- Section transition -->
+        <div class="flex items-center justify-between border-b border-[#DCD6D0] py-5">
+            <span class="text-xs font-bold uppercase tracking-[2px] text-[#7C8D78]">
+                NEXTJOB — COMMUNITY
+            </span>
+            <span class="text-xs font-medium text-[#747985]">
+                {m.leaderboard_members({ count: currentList.length })}
+            </span>
+        </div>
+
+    </div>
+</section>
+
+
 
     <!-- RANKING SECTION -->
     <section class="mx-auto max-w-7xl px-5 pt-20 sm:px-10 lg:px-16 lg:pt-28">
