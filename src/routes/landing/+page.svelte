@@ -402,3 +402,33 @@
   </div>
  </div>
 </section>
+
+
+<!-- FEATURES -->
+<section class="bg-[#E9EDE7] px-5 py-20 sm:px-8 md:px-[7%] md:py-28">
+ <div class="text-sm font-bold uppercase tracking-[2px] text-[#66766A]">{m.landing_features_label()}</div>
+
+ <div class="mb-14 mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+  <h2 class="max-w-[750px] text-4xl font-bold tracking-[-2px] sm:text-5xl md:text-6xl">{m.landing_features_title()}</h2>
+  <p class="max-w-[550px] text-lg leading-8 text-[#777982] md:text-xl">{m.landing_features_text()}</p>
+ </div>
+
+ <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+  {#each [
+   {icon:Search,title:m.landing_feature1(),text:m.landing_feature1_text()},
+   {icon:Users,title:m.landing_feature2(),text:m.landing_feature2_text()},
+   {icon:MessageCircle,title:m.landing_feature3(),text:m.landing_feature3_text()},
+   {icon:Star,title:m.landing_feature4(),text:m.landing_feature4_text()},
+   {icon:ShieldCheck,title:m.landing_feature5(),text:m.landing_feature5_text()},
+   {icon:House,title:m.landing_feature6(),text:m.landing_feature6_text()}
+  ] as feature}
+   <article class="group border border-[#DCE3DC] bg-white p-8 transition duration-300 hover:-translate-y-1 hover:border-[#62AA97] hover:shadow-[0_15px_35px_rgba(42,46,56,0.08)] md:p-10">
+    <div class="flex h-16 w-16 items-center justify-center bg-[#E9EDE7] text-[#527362] transition group-hover:bg-[#62AA97] group-hover:text-white">
+     <feature.icon size={31}/>
+    </div>
+    <h3 class="mt-7 text-2xl font-bold">{feature.title}</h3>
+    <p class="mt-3 text-base leading-8 text-[#777982]">{feature.text}</p>
+   </article>
+  {/each}
+ </div>
+</section>
