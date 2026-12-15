@@ -157,3 +157,44 @@
    <span class="text-sm font-bold tracking-[2px] text-[#62AA97]">LOCAL SERVICES / SHKODËR</span>
   </div>
  </section>
+
+
+<!-- Search bar -->
+<form
+ action="/jobs"
+ method="GET"
+ class="mt-10 flex max-w-[720px] flex-col gap-2 border border-[#DCE3DC] bg-white p-2 shadow-[0_12px_35px_rgba(42,46,56,0.10)] transition focus-within:border-[#62AA97] sm:flex-row"
+>
+ <div class="flex min-w-0 flex-1 items-center gap-4 px-4">
+  <div class="flex h-12 w-12 shrink-0 items-center justify-center bg-[#E9EDE7] text-[#527362]">
+   <Search size={24}/>
+  </div>
+
+  <input
+   name="q"
+   bind:value={searchQuery}
+   type="search"
+   placeholder="Elektriker, Maler, Gartenarbeit ..."
+   aria-label="Lokale Dienstleistungen suchen"
+   class="w-full border-0 bg-transparent py-4 text-lg text-[#2A2E38] outline-none placeholder:text-[#999DA2] focus:ring-0"
+  />
+ </div>
+
+ <button
+  type="submit"
+  class="inline-flex min-h-[62px] items-center justify-center gap-3 bg-[#62AA97] px-9 py-4 text-lg font-bold text-white transition hover:bg-[#527362]"
+ >
+  {m.search_discover_jobs()}
+  <ArrowRight size={21}/>
+ </button>
+</form>
+
+<!-- Popular searches -->
+<div class="mt-6 flex flex-wrap items-center gap-3 text-sm">
+ <span class="mr-1 font-bold uppercase tracking-[1.5px] text-[#777982]">Popular:</span>
+ {#each ['Elektriker','Sanitär','Maler','Gartenarbeit'] as term}
+  <a href={`/jobs?q=${encodeURIComponent(term)}`} class="border border-[#D6DCD4] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D62] transition hover:border-[#62AA97] hover:bg-[#E7ECE5]">
+   {term}
+  </a>
+ {/each}
+</div>
