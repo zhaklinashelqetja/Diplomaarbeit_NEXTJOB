@@ -71,14 +71,14 @@
 
  const categoryImages = [
   'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=80',
+  '/images/elektrotechnik.jpg',
+  '/images/mauer.jpg',
+  '/images/architekt.png',
   'https://images.unsplash.com/photo-1601058268499-e5266a7c8b47?auto=format&fit=crop&w=900&q=80',
   'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1541961017774-22349e4a1262?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80'
+  '/images/sanitar.jpg',
+  '/images/medien.jpg',
+  '/images/it.jpg'
  ];
 
  let openFaq = $state(null);
@@ -176,7 +176,7 @@
    <div class="relative mx-auto w-full max-w-[650px] pb-12 pl-4 pt-4 lg:ml-auto">
     <div class="grid grid-cols-[1.1fr_0.9fr] gap-3">
      <div class="relative row-span-2 min-h-[420px] overflow-hidden bg-[#D8DED6] md:min-h-[540px]">
-      <img src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1000&q=85" alt="Handwerker bei lokaler Arbeit" class="absolute inset-0 h-full w-full object-cover"/>
+      <img src="/images/handwerker.jpg" alt="Handwerker bei lokaler Arbeit" class="absolute inset-0 h-full w-full object-cover"/>
       <div class="absolute inset-0 bg-gradient-to-t from-[#202A2F]/75 via-transparent to-transparent"></div>
       <div class="absolute bottom-7 left-6 right-6 text-white">
        <span class="mb-3 block text-xs font-bold uppercase tracking-[2px] text-[#A8B79E]">NEXTJOB / SHKODËR</span>
@@ -185,7 +185,7 @@
      </div>
 
      <div class="relative min-h-[205px] overflow-hidden bg-[#DDE5DF] md:min-h-[260px]">
-      <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=700&q=85" alt="Elektriker bei der Arbeit" class="absolute inset-0 h-full w-full object-cover"/>
+      <img src="/images/elektrotechnik.jpg" alt="Elektriker bei der Arbeit" class="absolute inset-0 h-full w-full object-cover"/>
       <div class="absolute inset-0 bg-[#2A2E38]/15"></div>
       <div class="absolute bottom-4 left-4 bg-white px-4 py-3 text-base font-bold text-[#2A2E38]">{m.landing_elektrotechnik_name()}</div>
      </div>
@@ -314,7 +314,7 @@
  <section id="jobgeber" class="bg-[#2A2E38] px-5 py-20 text-[#F5F1EE] sm:px-8 md:px-[7%] md:py-28">
   <div class="mx-auto grid max-w-[1440px] items-center gap-14 lg:grid-cols-2 lg:gap-[9%]">
    <div class="relative min-h-[420px] overflow-hidden bg-cover bg-center md:min-h-[650px]"
-    style="background-image: url('https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=85')">
+    style="background-image: url('/images/architekt.jpg')">
     <div class="absolute inset-0 bg-gradient-to-t from-[#202A2F]/70 via-transparent to-transparent"></div>
     <div class="absolute bottom-6 left-6 right-6 border-l-4 border-[#62AA97] bg-[#202A2F]/90 p-6 text-white">
      <span class="text-sm font-bold uppercase tracking-[2px] text-[#A8B79E]">{m.landing_for_employers()}</span>
