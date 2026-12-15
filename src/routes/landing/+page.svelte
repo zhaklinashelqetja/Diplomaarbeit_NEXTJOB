@@ -350,7 +350,7 @@
      {/each}
     </div>
 
-    <a href="/register" class="inline-flex min-h-[60px] items-center gap-4 bg-[#62AA97] px-8 py-4 text-lg font-bold text-white transition hover:bg-[#A8B79E] hover:text-[#2A2E38]">
+    <a href="/auth/register" class="inline-flex min-h-[60px] items-center gap-4 bg-[#62AA97] px-8 py-4 text-lg font-bold text-white transition hover:bg-[#A8B79E] hover:text-[#2A2E38]">
      {m.landing_publish_now()} <ArrowUpRight size={22}/>
     </a>
    </div>
@@ -442,7 +442,7 @@
     <h2 class="text-4xl font-bold leading-tight tracking-[-2px] sm:text-5xl md:text-6xl">{m.landing_faq_title()}</h2>
     <p class="my-7 text-lg leading-9 text-[#777982] md:text-xl">{m.landing_faq_text()}</p>
 
-    <a href="/register" class="inline-flex items-center gap-3 border-b-2 border-[#62AA97] pb-3 text-lg font-bold transition hover:text-[#62AA97]">
+    <a href="/auth/register" class="inline-flex items-center gap-3 border-b-2 border-[#62AA97] pb-3 text-lg font-bold transition hover:text-[#62AA97]">
      {m.landing_try_platform()} <ArrowRight size={21}/>
     </a>
    </div>
