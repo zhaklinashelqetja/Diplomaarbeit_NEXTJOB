@@ -255,3 +255,54 @@
   {/each}
  </div>
 </section>
+
+
+<!-- CATEGORIES -->
+<section id="categories" class="bg-[#E9EDE7] px-5 py-20 sm:px-8 md:px-[7%] md:py-28">
+ <div class="text-sm font-bold uppercase tracking-[2px] text-[#66766A]">{m.landing_categories_label()}</div>
+
+ <div class="mb-14 mt-8 flex flex-col items-start justify-between gap-7 lg:flex-row lg:items-end">
+  <div>
+   <h2 class="text-4xl font-bold tracking-[-2px] sm:text-5xl md:text-6xl">{m.landing_categories_title()}</h2>
+   <p class="mt-5 max-w-[680px] text-lg leading-8 text-[#777982] md:text-xl">{m.landing_categories_text()}</p>
+  </div>
+
+  <a href="/jobs" class="inline-flex min-h-[52px] items-center gap-3 border-b-2 border-[#62AA97] text-lg font-bold transition hover:text-[#62AA97]">
+   {m.landing_browse_jobs()} <ArrowRight size={21}/>
+  </a>
+ </div>
+
+ <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+  {#each categories as category,i}
+   <article class="group overflow-hidden border border-[#DCE3DC] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(42,46,56,0.10)]">
+    <div class="relative h-[230px] overflow-hidden bg-[#D8DED6] md:h-[260px]">
+     <img src={categoryImages[i % categoryImages.length]} alt={category.name} class="h-full w-full object-cover transition duration-500 group-hover:scale-105"/>
+     <div class="absolute inset-0 bg-gradient-to-t from-[#2A2E38]/55 to-transparent"></div>
+
+     <div class="absolute bottom-5 left-5 flex h-14 w-14 items-center justify-center bg-white text-[#2A2E38]">
+      {#if categoryIcons[i]}
+       <svelte:component this={categoryIcons[i]} size={27}/>
+      {/if}
+     </div>
+
+     <span class="absolute right-5 top-5 bg-[#2A2E38]/80 px-3 py-2 text-sm font-bold text-white">0{i + 1}</span>
+    </div>
+
+    <div class="p-7 md:p-8">
+     <h3 class="mb-3 text-2xl font-bold">{category.name}</h3>
+     <p class="text-base leading-8 text-[#777982]">{category.description}</p>
+
+     <div class="my-6 flex flex-wrap gap-2">
+      {#each category.examples as example}
+       <span class="border border-[#DCE3DC] bg-[#F5F1EE] px-3 py-2 text-sm font-medium text-[#5C6D62]">{example}</span>
+      {/each}
+     </div>
+
+     <a href="/jobs" class="flex min-h-[50px] items-center justify-between border-t border-[#2A2E38]/10 pt-4 text-base font-bold transition hover:text-[#62AA97]">
+      {m.search_discover_jobs()} <ArrowUpRight size={21}/>
+     </a>
+    </div>
+   </article>
+  {/each}
+ </div>
+</section>
