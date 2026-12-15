@@ -95,3 +95,13 @@
   { question: m.landing_faq7_question(), answer: m.landing_faq7_answer() }
  ]);
 </script>
+
+<svelte:head>
+ <title>{m.landing_seo_title()}</title>
+ <meta name="description" content={m.landing_seo_description()} />
+ <meta name="keywords" content={m.landing_seo_keywords()} />
+ <meta name="robots" content="index, follow" />
+ <meta property="og:title" content={m.landing_seo_title()} />
+ <meta property="og:description" content={m.landing_seo_description()} />
+ <meta property="og:type" content="website" />
+</svelte:head>
