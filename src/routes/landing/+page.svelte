@@ -223,3 +223,35 @@
   </div>
  </div>
 </section>
+
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works" class="px-5 py-20 sm:px-8 md:px-[7%] md:py-28">
+ <div class="text-sm font-bold uppercase tracking-[2px] text-[#66766A]">{m.landing_how_label()}</div>
+
+ <div class="mb-14 mt-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+  <h2 class="max-w-[750px] text-4xl font-bold tracking-[-2px] sm:text-5xl md:text-6xl">{m.landing_how_title()}</h2>
+  <p class="max-w-[540px] text-lg leading-8 text-[#777982] md:text-xl">{m.landing_how_description()}</p>
+ </div>
+
+ <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+  {#each [
+   {number:'01',icon:Users,title:m.landing_step1_title(),text:m.landing_step1_text()},
+   {number:'02',icon:Search,title:m.search_discover_jobs(),text:m.landing_step2_text()},
+   {number:'03',icon:BriefcaseBusiness,title:m.landing_step3_title(),text:m.landing_step3_text()},
+   {number:'04',icon:MessageCircle,title:m.landing_step4_title(),text:m.landing_step4_text()}
+  ] as step}
+   <article class="group border border-[#DCE3DC] bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-[#62AA97] hover:shadow-[0_15px_35px_rgba(42,46,56,0.09)] md:p-9">
+    <div class="flex items-center justify-between">
+     <span class="text-base font-bold text-[#62AA97]">{step.number}</span>
+     <ArrowUpRight size={22} class="text-[#A8B79E] transition group-hover:text-[#62AA97]"/>
+    </div>
+    <div class="my-10 flex h-16 w-16 items-center justify-center bg-[#E9EDE7] text-[#527362]">
+     <step.icon size={32}/>
+    </div>
+    <h3 class="mb-4 text-2xl font-bold">{step.title}</h3>
+    <p class="text-base leading-8 text-[#777982]">{step.text}</p>
+   </article>
+  {/each}
+ </div>
+</section>
