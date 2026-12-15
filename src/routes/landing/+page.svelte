@@ -198,3 +198,28 @@
   </a>
  {/each}
 </div>
+
+
+<!-- INTRO -->
+<section class="bg-[#E9EDE7] px-5 py-20 sm:px-8 md:px-[7%] md:py-28">
+ <div class="text-sm font-bold uppercase tracking-[2px] text-[#66766A]">{m.landing_about_label()}</div>
+
+ <div class="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-[10%]">
+  <div>
+   <h2 class="max-w-[700px] text-4xl font-bold leading-tight tracking-[-2px] sm:text-5xl md:text-6xl">
+    {m.landing_intro_title1()}
+    <span class="block text-[#62AA97]">{m.landing_intro_title2()}</span>
+    {m.landing_intro_title3()}
+   </h2>
+  </div>
+
+  <div class="flex flex-col justify-center">
+   <p class="mb-6 text-lg leading-9 text-[#656871] md:text-xl">{m.landing_intro_text1()}</p>
+   <p class="mb-8 text-lg leading-9 text-[#656871] md:text-xl">{m.landing_intro_text2()}</p>
+
+   <a href="#how-it-works" class="inline-flex w-fit items-center gap-3 border-b-2 border-[#62AA97] pb-3 text-lg font-bold transition hover:text-[#62AA97]">
+    {m.landing_learn_platform()} <ArrowRight size={21}/>
+   </a>
+  </div>
+ </div>
+</section>
