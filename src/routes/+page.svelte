@@ -59,6 +59,25 @@
   <title>{m.home_meta_title()}</title>
   <meta name="description" content={m.home_meta_description()} />
   <noscript><style>.start-form-wrap form,.audience-switch{display:none!important}</style></noscript>
+  <title>NextJob – Jobs und Dienstleistungen in Shkodër</title>
+
+    <meta
+        name="description"
+        content="Finde lokale Handwerker und Dienstleistungen in Shkodër oder biete deine Fähigkeiten auf NextJob an."
+    />
+
+    <meta
+        name="keywords"
+        content="Jobs Shkodër, Handwerker, Elektriker, Maler, Dienstleistungen"
+    />
+
+    <meta property="og:title" content="NextJob – Lokale Dienstleistungen" />
+
+    <meta
+        property="og:description"
+        content="Finde passende Dienstleistungen und Jobnehmer in Shkodër."
+    />
+    
 </svelte:head>
 
 <div class="landing">
