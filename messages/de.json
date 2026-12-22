@@ -806,5 +806,15 @@
   "public_profile_people": "Personen",
   "public_profile_found_people": "Gefundene Personen",
   "public_profile_login_hint": "Bitte melde dich an, um Personen zu suchen.",
-  "public_profile_minimum_hint": "Gib mindestens zwei Buchstaben ein."
+  "public_profile_minimum_hint": "Gib mindestens zwei Buchstaben ein.",
+  "footer_find_people": "Personen finden",
+  "footer_saved_jobs": "Gespeicherte Jobs",
+  "footer_subscriptions": "Abonnements",
+  "footer_for_employers": "Für Jobgeber",
+  "footer_for_workers": "Für Jobnehmer",
+  "footer_faq": "Häufig gestellte Fragen",
+  "footer_settings": "Einstellungen",
+  "footer_security": "Kontosicherheit",
+  "footer_install_app": "App installieren",
+  "footer_forgot_password": "Passwort vergessen"
 }

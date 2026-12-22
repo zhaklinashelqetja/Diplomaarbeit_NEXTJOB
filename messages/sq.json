@@ -805,5 +805,15 @@
   "public_profile_people": "Persona",
   "public_profile_found_people": "Personat e gjetur",
   "public_profile_login_hint": "Identifikohu për të kërkuar persona.",
-  "public_profile_minimum_hint": "Shkruaj të paktën dy shkronja."
+  "public_profile_minimum_hint": "Shkruaj të paktën dy shkronja.",
+  "footer_find_people": "Gjej persona",
+  "footer_saved_jobs": "Punët e ruajtura",
+  "footer_subscriptions": "Abonimet",
+  "footer_for_employers": "Për punëdhënësit",
+  "footer_for_workers": "Për punëmarrësit",
+  "footer_faq": "Pyetjet e shpeshta",
+  "footer_settings": "Cilësimet",
+  "footer_security": "Siguria e llogarisë",
+  "footer_install_app": "Instalo aplikacionin",
+  "footer_forgot_password": "Harrove fjalëkalimin"
 }

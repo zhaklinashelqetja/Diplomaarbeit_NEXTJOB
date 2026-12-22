@@ -806,5 +806,15 @@
   "public_profile_people": "People",
   "public_profile_found_people": "People found",
   "public_profile_login_hint": "Please log in to search for people.",
-  "public_profile_minimum_hint": "Enter at least two letters."
+  "public_profile_minimum_hint": "Enter at least two letters.",
+  "footer_find_people": "Find people",
+  "footer_saved_jobs": "Saved jobs",
+  "footer_subscriptions": "Subscriptions",
+  "footer_for_employers": "For employers",
+  "footer_for_workers": "For workers",
+  "footer_faq": "Frequently asked questions",
+  "footer_settings": "Settings",
+  "footer_security": "Account security",
+  "footer_install_app": "Install app",
+  "footer_forgot_password": "Forgot password"
 }
