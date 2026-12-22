@@ -14,7 +14,7 @@
     import { API_URL } from '$lib/api.js';
     import {
         Mail, MessageCircle, BriefcaseBusiness,
-        Bell, Star, Users, ShieldCheck, Check
+        Bell, ShieldCheck, Check
     } from '@lucide/svelte';
 
     let preferences = $state(null);
@@ -26,40 +26,28 @@
 
     const options = [
         {
-            key: 'newsletter',
-            title: 'Newsletter',
-            description: 'Neuigkeiten und Updates von NextJob',
-            icon: Mail
-        },
-        {
-            key: 'notify_messages',
-            title: 'Neue Nachrichten',
-            description: 'E-Mails bei neuen Chatnachrichten',
-            icon: MessageCircle
-        },
-        {
             key: 'notify_offers',
-            title: 'Neue Angebote',
-            description: 'Informationen über erhaltene Angebote',
+            title: 'Angebote',
+            description: 'Neue Angebote und Änderungen des Angebotsstatus',
             icon: BriefcaseBusiness
         },
         {
             key: 'notify_jobs',
-            title: 'Passende Aufträge',
-            description: 'Informationen über neue passende Aufträge',
+            title: 'Aufträge',
+            description: 'Passende Aufträge und wichtige Auftragsaktualisierungen',
             icon: Bell
         },
         {
-            key: 'notify_reviews',
-            title: 'Neue Bewertungen',
-            description: 'Benachrichtigungen über Bewertungen',
-            icon: Star
+            key: 'notify_messages',
+            title: 'Chatnachrichten',
+            description: 'E-Mail-Benachrichtigungen zu Chatnachrichten',
+            icon: MessageCircle
         },
         {
-            key: 'notify_follows',
-            title: 'Neue Follower',
-            description: 'Informationen über neue Follower',
-            icon: Users
+            key: 'newsletter',
+            title: 'Neuigkeiten und Empfehlungen',
+            description: 'Neuigkeiten und Updates von NextJob',
+            icon: Mail
         }
     ];
 
@@ -141,12 +129,16 @@
                 return;
             }
 
-            const payload = Object.fromEntries(
-                options.map(item => [
-                    item.key,
-                    preferences[item.key]
-                ])
-            );
+            const payload = {
+                ...Object.fromEntries(
+                    options.map(item => [
+                        item.key,
+                        preferences[item.key]
+                    ])
+                ),
+                notify_reviews: false,
+                notify_follows: false
+            };
 
             const response = await fetch(
                 `${API_URL}/api/users/me/email-preferences`,
