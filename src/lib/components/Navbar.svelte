@@ -1,7 +1,7 @@
 <script>
     import { goto } from '$app/navigation';
     import {
-        showDesktopNotification
+        showDesktopNotificationOnce
     } from '$lib/desktopNotifications.js';
 
     import { API_URL, localizedUrl } from '$lib/api.js';
@@ -152,7 +152,13 @@
                                 latestNotificationId
                         );
 
+                        newMessages.sort(
+                            (a, b) => Number(a.notification_id) -
+                                      Number(b.notification_id)
+                        );
+
                         for (const item of newMessages) {
+                            if (!active) break;
                             const chatPath = `/chat/${Number(item.sender_id)}`;
 
                             if (
@@ -163,13 +169,13 @@
                                 continue;
                             }
 
-                            showDesktopNotification(
+                            await showDesktopNotificationOnce(
                                 userId,
+                                item.notification_id,
                                 'NextJob',
                                 item.message_localized ??
                                     item.message ??
                                     'Neue Nachricht',
-                                `nextjob-${item.notification_id}`,
                                 () => {
                                     if (
                                         $currentUser?.user_id === userId

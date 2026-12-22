@@ -92,3 +92,51 @@ export function showDesktopNotification(
         return false;
     }
 }
+
+
+export async function showDesktopNotificationOnce(
+    userId,
+    notificationId,
+    title,
+    body,
+    onClick
+) {
+    const key = `nextjob-desktop-last-${userId}`;
+    const id = Number(notificationId);
+
+    if (!userId || !Number.isSafeInteger(id) || id <= 0) {
+        return false;
+    }
+
+    function showOnce() {
+        try {
+            const lastId = Number(
+                localStorage.getItem(key) || 0
+            );
+
+            if (id <= lastId) return false;
+
+            const shown = showDesktopNotification(
+                userId,
+                title,
+                body,
+                `nextjob-${userId}-${id}`,
+                onClick
+            );
+
+            if (shown) {
+                localStorage.setItem(key, String(id));
+            }
+
+            return shown;
+        } catch {
+            return false;
+        }
+    }
+
+    if (navigator.locks?.request) {
+        return navigator.locks.request(key, showOnce);
+    }
+
+    return showOnce();
+}
