@@ -5,6 +5,106 @@
         Mail,
         ArrowUpRight
     } from '@lucide/svelte';
+
+    import { API_URL } from '$lib/api.js';
+    import { logout } from '$lib/auth.js';
+    import { goto } from '$app/navigation';
+
+    let showForm = $state(false);
+    let currentPassword = $state('');
+    let newPassword = $state('');
+    let confirmPassword = $state('');
+    let loading = $state(false);
+    let error = $state('');
+    let success = $state('');
+
+    function resetForm() {
+        currentPassword = '';
+        newPassword = '';
+        confirmPassword = '';
+        error = '';
+        showForm = false;
+    }
+
+    async function changePassword(event) {
+        event.preventDefault();
+
+        if (loading) return;
+
+        error = '';
+        success = '';
+
+        if (newPassword.length < 8) {
+            error = 'Das neue Passwort muss mindestens 8 Zeichen enthalten.';
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            error = 'Die neuen Passwörter stimmen nicht überein.';
+            return;
+        }
+
+        if (currentPassword === newPassword) {
+            error = 'Das neue Passwort muss unterschiedlich sein.';
+            return;
+        }
+
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            await goto('/auth/login');
+            return;
+        }
+
+        loading = true;
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/auth/change-password`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        current_password: currentPassword,
+                        new_password: newPassword
+                    })
+                }
+            );
+
+            if (response.status === 401) {
+                await logout();
+                await goto('/auth/login');
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                error = data.code === 'wrong_password'
+                    ? 'Das aktuelle Passwort ist falsch.'
+                    : 'Das Passwort konnte nicht geändert werden.';
+                return;
+            }
+
+            if (!data.changed || !data.token) {
+                error = 'Die Passwortänderung konnte nicht bestätigt werden.';
+                return;
+            }
+
+            localStorage.setItem('token', data.token);
+
+            resetForm();
+            success = 'Dein Passwort wurde erfolgreich geändert.';
+        } catch {
+            error = 'Ein Verbindungsfehler ist aufgetreten.';
+        } finally {
+            loading = false;
+        }
+    }
+
 </script>
 
 <svelte:head>
@@ -27,13 +127,92 @@
             <p>Aktualisiere regelmäßig dein Passwort,
                 um dein Konto zu schützen.</p>
 
-            <button disabled>
-                Passwort ändern
-            </button>
+            {#if !showForm}
+                <button
+                    type="button"
+                    onclick={() => {
+                        success = '';
+                        showForm = true;
+                    }}
+                >
+                    Passwort ändern
+                </button>
+            {:else}
+                <form class="password-form" onsubmit={changePassword}>
+                    <label for="current-password">
+                        Aktuelles Passwort
+                    </label>
 
-            <small>
-                Diese Funktion wird in Kürze verfügbar sein.
-            </small>
+                    <input
+                        id="current-password"
+                        type="password"
+                        autocomplete="current-password"
+                        bind:value={currentPassword}
+                        disabled={loading}
+                        required
+                    />
+
+                    <label for="new-password">
+                        Neues Passwort
+                    </label>
+
+                    <input
+                        id="new-password"
+                        type="password"
+                        autocomplete="new-password"
+                        bind:value={newPassword}
+                        minlength="8"
+                        disabled={loading}
+                        required
+                    />
+
+                    <label for="confirm-password">
+                        Neues Passwort bestätigen
+                    </label>
+
+                    <input
+                        id="confirm-password"
+                        type="password"
+                        autocomplete="new-password"
+                        bind:value={confirmPassword}
+                        minlength="8"
+                        disabled={loading}
+                        required
+                    />
+
+                    <small>
+                        Andere aktive Sitzungen werden nach
+                        der Passwortänderung abgemeldet.
+                    </small>
+
+                    {#if error}
+                        <p class="error-message" role="alert">
+                            {error}
+                        </p>
+                    {/if}
+
+                    <div class="form-actions">
+                        <button type="submit" disabled={loading}>
+                            {loading ? 'Wird gespeichert ...' : 'Passwort speichern'}
+                        </button>
+
+                        <button
+                            type="button"
+                            class="cancel-button"
+                            onclick={resetForm}
+                            disabled={loading}
+                        >
+                            Abbrechen
+                        </button>
+                    </div>
+                </form>
+            {/if}
+
+            {#if success}
+                <p class="success-message" role="status">
+                    {success}
+                </p>
+            {/if}
         </div>
     </article>
 
@@ -165,4 +344,61 @@
             padding: 18px;
         }
     }
+
+    .password-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 420px;
+        margin-top: 22px;
+    }
+
+    .password-form label {
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .password-form input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #0003;
+        border-radius: 6px;
+        background: var(--color-off-white);
+        color: var(--color-charcoal);
+    }
+
+    .password-form input:focus {
+        outline: 2px solid var(--color-sage);
+        outline-offset: 2px;
+    }
+
+    .form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .cancel-button {
+        background: transparent;
+        color: var(--color-charcoal);
+        border: 1px solid #0003;
+    }
+
+    .error-message {
+        color: #b42318;
+        opacity: 1;
+    }
+
+    .success-message {
+        margin-top: 16px;
+        padding: 12px;
+        background: var(--color-sage);
+        border-radius: 6px;
+        opacity: 1;
+    }
+
+    .card-content {
+        min-width: 0;
+    }
+
 </style>
