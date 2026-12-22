@@ -17,11 +17,13 @@
     let selectedPlan = $state(null);
     let action = $state('upgrade');
     let submitting = $state(false);
+    let refreshing = false;
+    let active = false;
     let actionError = $state('');
     let success = $state('');
 
     function openConfirmation(type, plan = null) {
-        if (submitting) return;
+        if (submitting || refreshing) return;
         actionError = '';
         success = '';
         action = type;
@@ -36,7 +38,7 @@
     }
 
     async function confirmSubscription() {
-        if (submitting) return;
+        if (submitting || refreshing) return;
 
         submitting = true;
         actionError = '';
@@ -157,7 +159,93 @@
             : date.toLocaleDateString('de-DE');
     }
 
-    onMount(loadSubscription);
+    async function refreshMembership() {
+        if (
+            !active ||
+            refreshing ||
+            loading ||
+            submitting ||
+            confirmationDialog?.open ||
+            document.visibilityState !== 'visible'
+        ) return;
+
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        refreshing = true;
+
+        try {
+            const response = await fetch(
+                localizedUrl('/api/users/me/subscription'),
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    },
+                    cache: 'no-store'
+                }
+            );
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            if (
+                !active ||
+                submitting ||
+                localStorage.getItem('token') !== token ||
+                !data?.plan
+            ) return;
+
+            const wasPending = Boolean(membership?.pending);
+            const previousPlan = membership?.plan?.code;
+
+            membership = data;
+
+            if (
+                wasPending &&
+                previousPlan !== 'premium' &&
+                data.plan.code === 'premium'
+            ) {
+                success = 'Dein Premium-Abonnement wurde aktiviert!';
+            } else if (
+                previousPlan === 'premium' &&
+                data.plan.code === 'basic'
+            ) {
+                success = 'Dein Premium-Abonnement ist abgelaufen.';
+            }
+
+        } catch (e) {
+            console.error('Subscription refresh failed', e);
+        } finally {
+            refreshing = false;
+        }
+    }
+
+    onMount(() => {
+        active = true;
+        loadSubscription();
+
+        const timer = setInterval(refreshMembership, 15000);
+
+        window.addEventListener('online', refreshMembership);
+
+        document.addEventListener(
+            'visibilitychange', refreshMembership
+        );
+
+        return () => {
+            active = false;
+            clearInterval(timer);
+
+            window.removeEventListener(
+                'online', refreshMembership
+            );
+
+            document.removeEventListener(
+                'visibilitychange', refreshMembership
+            );
+        };
+    });
 </script>
 
 <svelte:head>
