@@ -9,6 +9,8 @@
     let saving = $state(false);
     let error = $state('');
     let onlyUnread = $state(false);
+    let refreshing = false;
+    let active = false;
 
     let unreadCount = $derived(
         notifications.filter(n => !n.is_read).length
@@ -20,9 +22,15 @@
             : notifications
     );
 
-    async function loadNotifications() {
-        loading = true;
-        error = '';
+    async function loadNotifications(background = false) {
+        if (refreshing || !active) return;
+
+        refreshing = true;
+
+        if (!background) {
+            loading = true;
+            error = '';
+        }
 
         try {
             const token = localStorage.getItem('token');
@@ -46,12 +54,21 @@
                 throw new Error(`HTTP ${response.status}`);
             }
 
-            notifications = await response.json();
+            const data = await response.json();
+
+            if (active && Array.isArray(data)) {
+                notifications = data;
+                error = '';
+            }
         } catch (e) {
-            error = 'Benachrichtigungen konnten nicht geladen werden.';
+            if (active && !background) {
+                error = 'Benachrichtigungen konnten nicht geladen werden.';
+            }
+
             console.error(e);
         } finally {
-            loading = false;
+            refreshing = false;
+            if (active) loading = false;
         }
     }
 
@@ -106,7 +123,42 @@
     }
 
     onMount(() => {
+        active = true;
         loadNotifications();
+
+        function refreshInBackground() {
+            if (
+                document.visibilityState === 'visible' &&
+                !saving && !loading
+            ) {
+                loadNotifications(true);
+            }
+        }
+
+        const timer = setInterval(
+            refreshInBackground, 15000
+        );
+
+        window.addEventListener(
+            'online', refreshInBackground
+        );
+
+        document.addEventListener(
+            'visibilitychange', refreshInBackground
+        );
+
+        return () => {
+            active = false;
+            clearInterval(timer);
+
+            window.removeEventListener(
+                'online', refreshInBackground
+            );
+
+            document.removeEventListener(
+                'visibilitychange', refreshInBackground
+            );
+        };
     });
 </script>
 
@@ -124,7 +176,7 @@
 
         <button
             class="refresh-button"
-            onclick={loadNotifications}
+            onclick={() => loadNotifications()}
             disabled={loading || saving}
             aria-label="Aktualisieren"
         >
