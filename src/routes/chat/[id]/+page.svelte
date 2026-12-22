@@ -80,24 +80,58 @@
         });
     }
 
+    let reconnectInProgress = false;
+    let sessionExpired = false;
+
+    async function reconnectChat() {
+        if (!active || reconnectInProgress ||
+            sessionExpired || sending) return;
+
+        if (document.visibilityState !== 'visible') return;
+
+        reconnectInProgress = true;
+
+        try {
+            if (!partner) {
+                loading = true;
+                error = '';
+
+                const success = await loadChat();
+
+                if (success) {
+                    await scrollToLatest();
+                }
+            } else {
+                await refreshMessages();
+            }
+        } finally {
+            reconnectInProgress = false;
+        }
+    }
+
     onMount(() => {
         active = true;
 
-        loadChat().then((success) => {
-            if (!active || !success) return;
+        reconnectChat();
 
-            scrollToLatest();
+        refreshTimer = setInterval(reconnectChat, 3000);
 
-            refreshTimer = setInterval(() => {
-                if (document.visibilityState === 'visible') {
-                    refreshMessages();
-                }
-            }, 3000);
-        });
+        window.addEventListener('online', reconnectChat);
+        document.addEventListener(
+            'visibilitychange', reconnectChat
+        );
 
         return () => {
             active = false;
             clearInterval(refreshTimer);
+
+            window.removeEventListener(
+                'online', reconnectChat
+            );
+
+            document.removeEventListener(
+                'visibilitychange', reconnectChat
+            );
         };
     });
 
@@ -126,6 +160,18 @@
                     headers
                 })
             ]);
+
+            if (userResponse.status === 401 ||
+                messagesResponse.status === 401) {
+                sessionExpired = true;
+                clearInterval(refreshTimer);
+
+                if (active) {
+                    goto(resolve('/auth/login'));
+                }
+
+                return false;
+            }
 
             if (
                 !userResponse.ok ||
@@ -189,6 +235,7 @@
             );
 
             if (response.status === 401) {
+                sessionExpired = true;
                 clearInterval(refreshTimer);
                 if (active) {
                     error = 'chat_load_failed';
