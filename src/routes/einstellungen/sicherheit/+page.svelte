@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import {
         ShieldCheck,
         LockKeyhole,
@@ -35,17 +36,17 @@
         success = '';
 
         if (newPassword.length < 8) {
-            error = 'Das neue Passwort muss mindestens 8 Zeichen enthalten.';
+            error = m.security_error_min_length();
             return;
         }
 
         if (newPassword !== confirmPassword) {
-            error = 'Die neuen Passwörter stimmen nicht überein.';
+            error = m.security_error_mismatch();
             return;
         }
 
         if (currentPassword === newPassword) {
-            error = 'Das neue Passwort muss unterschiedlich sein.';
+            error = m.security_error_same_password();
             return;
         }
 
@@ -84,22 +85,22 @@
 
             if (!response.ok) {
                 error = data.code === 'wrong_password'
-                    ? 'Das aktuelle Passwort ist falsch.'
-                    : 'Das Passwort konnte nicht geändert werden.';
+                    ? m.security_error_wrong_password()
+                    : m.security_error_change_failed();
                 return;
             }
 
             if (!data.changed || !data.token) {
-                error = 'Die Passwortänderung konnte nicht bestätigt werden.';
+                error = m.security_error_confirmation();
                 return;
             }
 
             localStorage.setItem('token', data.token);
 
             resetForm();
-            success = 'Dein Passwort wurde erfolgreich geändert.';
+            success = m.security_password_changed();
         } catch {
-            error = 'Ein Verbindungsfehler ist aufgetreten.';
+            error = m.security_error_connection();
         } finally {
             loading = false;
         }
@@ -108,13 +109,13 @@
 </script>
 
 <svelte:head>
-    <title>Sicherheit | NextJob</title>
+    <title>{m.settings_security()} | NextJob</title>
 </svelte:head>
 
 <section class="security-page">
     <header>
-        <h2>Sicherheit</h2>
-        <p>Verwalte die Sicherheit deines NextJob-Kontos.</p>
+        <h2>{m.settings_security()}</h2>
+        <p>{m.security_description()}</p>
     </header>
 
     <article class="security-card">
@@ -123,9 +124,8 @@
         </div>
 
         <div class="card-content">
-            <h3>Passwort ändern</h3>
-            <p>Aktualisiere regelmäßig dein Passwort,
-                um dein Konto zu schützen.</p>
+            <h3>{m.security_change_password()}</h3>
+            <p>{m.security_change_description()}</p>
 
             {#if !showForm}
                 <button
@@ -135,12 +135,12 @@
                         showForm = true;
                     }}
                 >
-                    Passwort ändern
+                    {m.security_change_password()}
                 </button>
             {:else}
                 <form class="password-form" onsubmit={changePassword}>
                     <label for="current-password">
-                        Aktuelles Passwort
+                        {m.security_current_password()}
                     </label>
 
                     <input
@@ -153,7 +153,7 @@
                     />
 
                     <label for="new-password">
-                        Neues Passwort
+                        {m.security_new_password()}
                     </label>
 
                     <input
@@ -167,7 +167,7 @@
                     />
 
                     <label for="confirm-password">
-                        Neues Passwort bestätigen
+                        {m.security_confirm_password()}
                     </label>
 
                     <input
@@ -181,8 +181,7 @@
                     />
 
                     <small>
-                        Andere aktive Sitzungen werden nach
-                        der Passwortänderung abgemeldet.
+                        {m.security_sessions_notice()}
                     </small>
 
                     {#if error}
@@ -193,7 +192,7 @@
 
                     <div class="form-actions">
                         <button type="submit" disabled={loading}>
-                            {loading ? 'Wird gespeichert ...' : 'Passwort speichern'}
+                            {loading ? m.security_saving() : m.security_save_password()}
                         </button>
 
                         <button
@@ -202,7 +201,7 @@
                             onclick={resetForm}
                             disabled={loading}
                         >
-                            Abbrechen
+                            {m.security_cancel()}
                         </button>
                     </div>
                 </form>
@@ -222,12 +221,11 @@
         </div>
 
         <div class="card-content">
-            <h3>Passwort zurücksetzen</h3>
-            <p>Fordere einen Link per E-Mail an,
-                um dein Passwort zurückzusetzen.</p>
+            <h3>{m.security_reset_password()}</h3>
+            <p>{m.security_reset_description()}</p>
 
             <a href="/auth/passwort-vergessen">
-                Passwort zurücksetzen
+                {m.security_reset_password()}
                 <ArrowUpRight size={16} />
             </a>
         </div>
@@ -236,10 +234,8 @@
     <div class="security-tip">
         <ShieldCheck size={24} strokeWidth={1.5} />
         <div>
-            <strong>Sicherheitshinweis</strong>
-            <p>Verwende ein langes, einzigartiges Passwort
-                mit mindestens acht Zeichen und teile
-                es niemals mit anderen Personen.</p>
+            <strong>{m.security_tip_title()}</strong>
+            <p>{m.security_tip_description()}</p>
         </div>
     </div>
 </section>
