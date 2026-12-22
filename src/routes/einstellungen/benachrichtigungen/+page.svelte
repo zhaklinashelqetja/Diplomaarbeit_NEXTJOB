@@ -272,7 +272,7 @@
             <div class="preference-text">
                 <h3 id="desktop-label">Systembenachrichtigungen</h3>
                 <p>
-                    Erhalte neue Chatbenachrichtigungen
+                    Erhalte neue NextJob-Benachrichtigungen
                     direkt auf deinem Gerät.
                 </p>
             </div>

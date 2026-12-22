@@ -146,23 +146,32 @@
                     );
 
                     if (initialized) {
-                        const newMessages = data.filter(item =>
-                            item.type === 'message' &&
+                        const newNotifications = data.filter(item =>
                             Number(item.notification_id) >
                                 latestNotificationId
                         );
 
-                        newMessages.sort(
+                        newNotifications.sort(
                             (a, b) => Number(a.notification_id) -
                                       Number(b.notification_id)
                         );
 
-                        for (const item of newMessages) {
+                        for (const item of newNotifications) {
                             if (!active) break;
-                            const chatPath = `/chat/${Number(item.sender_id)}`;
+                            const senderId = Number(item.sender_id);
+
+                            const isMessage =
+                                item.type === 'message' &&
+                                Number.isSafeInteger(senderId) &&
+                                senderId > 0;
+
+                            const targetPath = isMessage
+                                ? `/chat/${senderId}`
+                                : '/benachrichtigungen';
 
                             if (
-                                page.url.pathname === chatPath &&
+                                isMessage &&
+                                page.url.pathname === targetPath &&
                                 document.visibilityState === 'visible' &&
                                 document.hasFocus()
                             ) {
@@ -175,12 +184,12 @@
                                 'NextJob',
                                 item.message_localized ??
                                     item.message ??
-                                    'Neue Nachricht',
+                                    'Neue Benachrichtigung',
                                 () => {
                                     if (
                                         $currentUser?.user_id === userId
                                     ) {
-                                        goto(resolve(chatPath));
+                                        goto(resolve(targetPath));
                                     }
                                 }
                             );
