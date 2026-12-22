@@ -16,15 +16,93 @@
     let confirmationDialog = $state(null);
     let selectedPlan = $state(null);
     let action = $state('upgrade');
+    let submitting = $state(false);
+    let actionError = $state('');
+    let success = $state('');
 
     function openConfirmation(type, plan = null) {
+        if (submitting) return;
+        actionError = '';
+        success = '';
         action = type;
         selectedPlan = plan;
         confirmationDialog?.showModal();
     }
 
     function closeConfirmation() {
-        confirmationDialog?.close();
+        if (!submitting) {
+            confirmationDialog?.close();
+        }
+    }
+
+    async function confirmSubscription() {
+        if (submitting) return;
+
+        submitting = true;
+        actionError = '';
+        success = '';
+
+        try {
+            const token = localStorage.getItem('token');
+
+            if (!token) {
+                confirmationDialog?.close();
+                await goto('/auth/login');
+                return;
+            }
+
+            const upgrading = action === 'upgrade';
+
+            const response = await fetch(
+                localizedUrl('/api/users/me/subscription'),
+                {
+                    method: upgrading ? 'POST' : 'DELETE',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    ...(upgrading
+                        ? { body: JSON.stringify({ plan: 'premium' }) }
+                        : {})
+                }
+            );
+
+            if (response.status === 401) {
+                confirmationDialog?.close();
+                await goto('/auth/login');
+                return;
+            }
+
+            if (response.status === 403) {
+                actionError = 'Bitte verifiziere zuerst deine E-Mail-Adresse.';
+                return;
+            }
+
+            if (response.status === 409) {
+                actionError = 'Du besitzt diesen Plan bereits.';
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error('Subscription request failed');
+            }
+
+            membership = await response.json();
+
+            success = upgrading
+                ? 'Deine Premium-Anfrage wurde gespeichert.'
+                : action === 'withdraw'
+                    ? 'Deine Anfrage wurde zurückgezogen.'
+                    : 'Dein Abonnement wurde gekündigt.';
+
+            confirmationDialog?.close();
+
+        } catch (e) {
+            actionError = 'Die Änderung konnte nicht bestätigt werden. Bitte aktualisiere deinen Abonnementstatus.';
+            console.error(e);
+        } finally {
+            submitting = false;
+        }
     }
 
     async function loadSubscription() {
@@ -218,14 +296,25 @@
             {/each}
         </div>
 
+        {#if success}
+            <p class="success-message" role="status">
+                <Check size={18} />
+                {success}
+            </p>
+        {/if}
+
         <p class="footnote">
-            Die Buchungsfunktion wird in Kürze verfügbar sein.
+            Premium wird erst nach bestätigter Zahlung aktiviert.
+            Die Online-Zahlung ist noch nicht verfügbar.
         </p>
     {/if}
     <dialog
         bind:this={confirmationDialog}
         class="confirmation-dialog"
         aria-labelledby="confirmation-title"
+        oncancel={(event) => {
+            if (submitting) event.preventDefault();
+        }}
     >
         <div class="dialog-header">
             <div class="dialog-icon">
@@ -239,6 +328,7 @@
             <button
                 class="close-button"
                 onclick={closeConfirmation}
+                disabled={submitting}
                 aria-label="Schließen"
             >
                 <X size={22} />
@@ -301,29 +391,42 @@
             {/if}
         {/if}
 
-        <div class="availability-notice">
-            <AlertCircle size={18} />
-            <span>
-                Diese Funktion wird in Kürze freigeschaltet.
-                Es wird noch keine Änderung vorgenommen.
-            </span>
-        </div>
+        {#if action === 'upgrade'}
+            <div class="availability-notice">
+                <AlertCircle size={18} />
+                <span>
+                    Es wird zunächst nur eine Premium-Anfrage erstellt.
+                    Es erfolgt noch keine Abbuchung.
+                </span>
+            </div>
+        {/if}
+
+        {#if actionError}
+            <p class="error" role="alert">{actionError}</p>
+        {/if}
 
         <div class="dialog-actions">
             <button
                 class="secondary-button"
                 onclick={closeConfirmation}
+                disabled={submitting}
                 autofocus
             >
                 Abbrechen
             </button>
 
-            <button class="plan-button" disabled>
-                {action === 'upgrade'
-                    ? 'Weiter zur Zahlung'
-                    : action === 'withdraw'
-                        ? 'Anfrage zurückziehen'
-                        : 'Kündigung bestätigen'}
+            <button
+                class="plan-button"
+                onclick={confirmSubscription}
+                disabled={submitting}
+            >
+                {submitting
+                    ? 'Wird verarbeitet...'
+                    : action === 'upgrade'
+                        ? 'Premium beantragen'
+                        : action === 'withdraw'
+                            ? 'Anfrage zurückziehen'
+                            : 'Kündigung bestätigen'}
             </button>
         </div>
     </dialog>
@@ -610,6 +713,21 @@
 
     .order-summary strong {
         font-size: 24px;
+    }
+
+    .success-message {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px;
+        margin-top: 20px;
+        background: color-mix(
+            in srgb,
+            var(--color-sage) 30%,
+            transparent
+        );
+        border-radius: 6px;
+        font-size: 14px;
     }
 
     .availability-notice {
