@@ -28,6 +28,36 @@
     let active = false;
     let refreshInProgress = false;
     let refreshTimer;
+    let draftKey = $state('');
+
+    function restoreDraft() {
+        if (!currentUserId) return;
+
+        draftKey = `nextjob-chat-draft-${currentUserId}-${partnerId}`;
+
+        try {
+            newMessage = sessionStorage.getItem(draftKey) ?? '';
+        } catch {
+            newMessage = '';
+        }
+    }
+
+    $effect(() => {
+        const key = draftKey;
+        const content = newMessage;
+
+        if (!key) return;
+
+        try {
+            if (content.trim()) {
+                sessionStorage.setItem(key, content);
+            } else {
+                sessionStorage.removeItem(key);
+            }
+        } catch {
+            // Chat bleibt auch ohne verfügbaren Speicher nutzbar.
+        }
+    });
     let messageForm = $state(null);
 
     function isNearLatestMessage() {
@@ -118,6 +148,7 @@
             if (!active) return false;
 
             currentUserId = user.user_id;
+            restoreDraft();
             partner = partnerData;
             messages = messageData;
 
@@ -267,7 +298,10 @@
                 ];
             }
 
-            newMessage = '';
+            if (newMessage.trim() === content) {
+                newMessage = '';
+            }
+
             await scrollToLatest('smooth');
         } catch {
             if (active) error = 'chat_server_error';
