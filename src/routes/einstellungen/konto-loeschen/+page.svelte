@@ -23,8 +23,92 @@
     }
 
     function closeDialog() {
+        if (loading) return;
         dialog?.close();
+        resetDialog();
     }
+
+    import { API_URL } from '$lib/api.js';
+    import { isLoggedIn, currentUser } from '$lib/auth.js';
+    import { goto } from '$app/navigation';
+
+    let password = $state('');
+    let loading = $state(false);
+    let error = $state('');
+
+    function resetDialog() {
+        password = '';
+        error = '';
+    }
+
+    async function deleteAccount(event) {
+        event.preventDefault();
+
+        if (loading || !canContinue || !password) return;
+
+        error = '';
+
+        const token = localStorage.getItem('token');
+
+        if (!token) {
+            await goto('/auth/login');
+            return;
+        }
+
+        loading = true;
+
+        try {
+            const response = await fetch(
+                `${API_URL}/api/users/me`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ password })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                if (data.code === 'wrong_password') {
+                    error = 'Das eingegebene Passwort ist falsch.';
+                } else if (data.code === 'admin_account') {
+                    error = 'Admin-Konten können hier nicht gelöscht werden.';
+                } else if (response.status === 401) {
+                    error = 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.';
+                } else {
+                    error = 'Das Konto konnte nicht gelöscht werden.';
+                }
+                return;
+            }
+
+            if (!data.deleted) {
+                error = 'Die Kontolöschung konnte nicht bestätigt werden.';
+                return;
+            }
+
+            localStorage.removeItem('token');
+            isLoggedIn.set(false);
+            currentUser.set(null);
+
+            password = '';
+            confirmation = '';
+            accepted = false;
+
+            dialog?.close();
+
+            await goto('/', { replaceState: true });
+
+        } catch {
+            error = 'Die Anfrage konnte nicht bestätigt werden. Bitte prüfe deine Verbindung.';
+        } finally {
+            loading = false;
+        }
+    }
+
 </script>
 
 <svelte:head>
@@ -115,13 +199,17 @@
 
     <dialog
         bind:this={dialog}
+        onclose={resetDialog}
+        oncancel={(event) => {
+            if (loading) event.preventDefault();
+        }}
         aria-labelledby="delete-title"
     >
         <div class="dialog-header">
             <TriangleAlert size={32} />
 
             <button
-                class="close-button"
+                class="close-button" disabled={loading}
                 onclick={closeDialog}
                 aria-label="Schließen"
             >
@@ -134,22 +222,50 @@
         </h3>
 
         <p>
-            Die Kontolöschung ist derzeit noch nicht
-            verfügbar. Dein Konto bleibt unverändert.
+            Dein Konto und die zugehörigen Daten werden
+            unwiderruflich gelöscht.
         </p>
 
-        <div class="dialog-actions">
-            <button
-                class="secondary-button"
-                onclick={closeDialog}
-            >
-                Abbrechen
-            </button>
+        <form class="delete-confirm-form" onsubmit={deleteAccount}>
+            <label for="delete-password">
+                Aktuelles Passwort
+            </label>
 
-            <button class="danger-button" disabled>
-                Endgültig löschen
-            </button>
-        </div>
+            <input
+                id="delete-password"
+                type="password"
+                autocomplete="current-password"
+                bind:value={password}
+                placeholder="Passwort eingeben"
+                disabled={loading}
+                required
+            />
+
+            {#if error}
+                <p class="error-message" role="alert">
+                    {error}
+                </p>
+            {/if}
+
+            <div class="dialog-actions">
+                <button
+                    type="button"
+                    class="secondary-button"
+                    onclick={closeDialog}
+                    disabled={loading}
+                >
+                    Abbrechen
+                </button>
+
+                <button
+                    type="submit"
+                    class="danger-button"
+                    disabled={loading || !password || !canContinue}
+                >
+                    {loading ? 'Wird gelöscht ...' : 'Endgültig löschen'}
+                </button>
+            </div>
+        </form>
     </dialog>
 </section>
 
@@ -365,4 +481,40 @@
             width: 100%;
         }
     }
+
+    .delete-confirm-form {
+        margin-top: 20px;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    input[type="password"] {
+        width: 100%;
+        padding: 13px;
+        border: 1px solid #0003;
+        border-radius: 6px;
+        background: var(--color-off-white);
+        color: var(--color-charcoal);
+    }
+
+    input[type="password"]:focus {
+        outline: 2px solid var(--color-sage);
+        outline-offset: 2px;
+    }
+
+    .delete-confirm-form .dialog-actions {
+        margin-top: 8px;
+    }
+
+    .delete-confirm-form .danger-button {
+        width: 100%;
+        margin-top: 0;
+        align-self: stretch;
+    }
+
+    .error-message {
+        color: #b42318;
+        font-size: 13px;
+    }
+
 </style>
