@@ -224,7 +224,7 @@
         accountType === 'jobnehmer'
             ? '/jobnehmer/hauptseite'
             : accountType === 'jobgeber'
-                ? null
+                ? '/jobgeber/hauptseite'
                 : null
     );
 
