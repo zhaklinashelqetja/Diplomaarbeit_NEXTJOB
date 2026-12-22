@@ -1,6 +1,6 @@
 
 <script>
-    import { onMount } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { resolve } from '$app/paths';
@@ -28,12 +28,35 @@
     let active = false;
     let refreshInProgress = false;
     let refreshTimer;
+    let messageForm = $state(null);
+
+    function isNearLatestMessage() {
+        if (!messageForm) return false;
+
+        const bottom = messageForm.getBoundingClientRect().bottom;
+
+        return bottom <= window.innerHeight + 150 &&
+               bottom >= 0;
+    }
+
+    async function scrollToLatest(behavior = 'auto') {
+        await tick();
+
+        if (!active || !messageForm) return;
+
+        messageForm.scrollIntoView({
+            behavior,
+            block: 'end'
+        });
+    }
 
     onMount(() => {
         active = true;
 
         loadChat().then((success) => {
             if (!active || !success) return;
+
+            scrollToLatest();
 
             refreshTimer = setInterval(() => {
                 if (document.visibilityState === 'visible') {
@@ -157,6 +180,7 @@
             );
 
             if (newIncomingMessages.length > 0) {
+                const shouldScroll = isNearLatestMessage();
                 window.dispatchEvent(
                     new Event('messages-updated')
                 );
@@ -174,6 +198,10 @@
                 messages = [...combined.values()].sort(
                     (a, b) => a.message_id - b.message_id
                 );
+
+                if (shouldScroll) {
+                    await scrollToLatest();
+                }
             }
         } catch {
             // Ein fehlgeschlagener Hintergrundabruf
@@ -240,6 +268,7 @@
             }
 
             newMessage = '';
+            await scrollToLatest('smooth');
         } catch {
             if (active) error = 'chat_server_error';
         } finally {
@@ -435,6 +464,7 @@
 
                 <!-- Message form -->
                 <form
+                    bind:this={messageForm}
                     onsubmit={sendMessage}
                     class="border-t border-[#2A2E38]/10 bg-white p-4 sm:p-6"
                 >
