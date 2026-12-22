@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import { currentUser, authLoading } from '$lib/auth.js';
     import { API_URL } from '$lib/api.js';
     import {
@@ -30,24 +31,24 @@
 </script>
 
 <svelte:head>
-    <title>Mein Konto | NextJob</title>
+    <title>{m.settings_my_account()} | NextJob</title>
 </svelte:head>
 
 <div class="account-page">
     <header>
-        <h2>Mein Konto</h2>
-        <p>Deine persönlichen Kontoinformationen im Überblick.</p>
+        <h2>{m.settings_my_account()}</h2>
+        <p>{m.settings_account_description()}</p>
     </header>
 
     {#if $authLoading}
-        <p class="notice">Kontodaten werden geladen...</p>
+        <p class="notice">{m.settings_account_loading()}</p>
     {:else if user}
         <div class="profile-summary">
             <div class="avatar">
                 {#if avatar && failedAvatar !== avatar}
                     <img
                         src={avatar}
-                        alt="Profilbild"
+                        alt={m.profile_image_alt()}
                         onerror={() => failedAvatar = avatar}
                     />
                 {:else if initials}
@@ -61,27 +62,27 @@
                 <h3>{fullName}</h3>
                 <p>
                     {user.account_type === 'jobnehmer'
-                        ? 'Jobnehmer'
+                        ? m.public_profile_worker()
                         : user.account_type === 'jobgeber'
-                            ? 'Jobgeber'
-                            : 'Benutzer'}
+                            ? m.public_profile_employer()
+                            : m.settings_user()}
                 </p>
             </div>
         </div>
 
         <div class="account-details">
             <div class="field">
-                <span class="field-label">Vorname</span>
+                <span class="field-label">{m.settings_first_name()}</span>
                 <p>{user.first_name || '–'}</p>
             </div>
 
             <div class="field">
-                <span class="field-label">Nachname</span>
+                <span class="field-label">{m.settings_last_name()}</span>
                 <p>{user.last_name || '–'}</p>
             </div>
 
             <div class="field full-width">
-                <span class="field-label">E-Mail-Adresse</span>
+                <span class="field-label">{m.settings_email_address()}</span>
                 <p class="email">
                     <Mail size={17} />
                     {user.email || '–'}
@@ -89,24 +90,24 @@
             </div>
 
             <div class="field full-width">
-                <span class="field-label">E-Mail-Verifizierung</span>
+                <span class="field-label">{m.settings_email_verification()}</span>
 
                 {#if user.is_verified}
                     <div class="verified">
                         <ShieldCheck size={19} />
-                        E-Mail-Adresse verifiziert
+                        {m.settings_email_verified()}
                     </div>
                 {:else}
                     <div class="unverified">
                         <AlertCircle size={19} />
-                        E-Mail-Adresse nicht verifiziert
+                        {m.settings_email_unverified()}
                     </div>
 
                     <a
                         href="/auth/verifizierung"
                         class="verify-link"
                     >
-                        Jetzt verifizieren
+                        {m.settings_verify_now()}
                         <ArrowUpRight size={16} />
                     </a>
                 {/if}
@@ -118,13 +119,13 @@
                 href="/jobnehmer/profil"
                 class="profile-button"
             >
-                Profil bearbeiten
+                {m.settings_edit_profile()}
                 <ArrowUpRight size={18} />
             </a>
         {/if}
     {:else}
         <p class="notice" role="status">
-            Kontodaten sind momentan nicht verfügbar.
+            {m.settings_account_unavailable()}
         </p>
     {/if}
 </div>

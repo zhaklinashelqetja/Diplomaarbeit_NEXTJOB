@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
@@ -10,39 +11,39 @@
 
     let { children } = $props();
 
-    const items = [
+    const items = $derived([
         {
-            title: 'Mein Konto',
+            title: m.settings_my_account(),
             path: '/einstellungen',
             icon: UserRound
         },
         {
-            title: 'Sicherheit',
+            title: m.settings_security(),
             path: '/einstellungen/sicherheit',
             icon: ShieldCheck
         },
         {
-            title: 'Abonnement',
+            title: m.settings_subscription(),
             path: '/einstellungen/abonnement',
             icon: Crown
         },
         {
-            title: 'Benachrichtigungen',
+            title: m.nav_notifications(),
             path: '/einstellungen/benachrichtigungen',
             icon: Bell
         },
         {
-            title: 'NextJob installieren',
+            title: m.settings_install(),
             path: '/einstellungen/installation',
             icon: Download
         },
         {
-            title: 'Konto löschen',
+            title: m.settings_delete_account(),
             path: '/einstellungen/konto-loeschen',
             icon: Trash2,
             danger: true
         }
-    ];
+    ]);
 
     onMount(() => {
         if (!localStorage.getItem('token')) {
@@ -52,19 +53,19 @@
 </script>
 
 <svelte:head>
-    <title>Einstellungen | NextJob</title>
+    <title>{m.settings_title()} | NextJob</title>
 </svelte:head>
 
 <section class="settings-page">
     <header>
-        <span class="eyebrow">NEXTJOB / SETTINGS</span>
-        <h1>Einstellungen</h1>
-        <p>Verwalte dein Konto und deine persönlichen Einstellungen.</p>
+        <span class="eyebrow">NEXTJOB / {m.settings_title().toUpperCase()}</span>
+        <h1>{m.settings_title()}</h1>
+        <p>{m.settings_description()}</p>
     </header>
 
     <div class="settings-layout">
         <aside class="settings-sidebar">
-            <nav aria-label="Einstellungen">
+            <nav aria-label={m.settings_title()}>
                 {#each items as item}
                     <a
                         href={item.path}
