@@ -114,6 +114,20 @@
         }
     }
 
+    function notificationTarget(notification) {
+        const senderId = Number(notification.sender_id);
+
+        if (
+            notification.type === 'message' &&
+            Number.isSafeInteger(senderId) &&
+            senderId > 0
+        ) {
+            return `/chat/${senderId}`;
+        }
+
+        return null;
+    }
+
     function formatDate(value) {
         const date = new Date(value);
 
@@ -249,7 +263,16 @@
                     </div>
 
                     <div class="notification-content">
-                        <p>{notification.message_localized ?? notification.message}</p>
+                        {#if notificationTarget(notification)}
+                            <a
+                                class="notification-link"
+                                href={notificationTarget(notification)}
+                            >
+                                {notification.message_localized ?? notification.message}
+                            </a>
+                        {:else}
+                            <p>{notification.message_localized ?? notification.message}</p>
+                        {/if}
                         <small>{formatDate(notification.created_at)}</small>
                     </div>
 
@@ -401,6 +424,26 @@
         font-size: 14px;
         line-height: 1.6;
         margin: 0 0 7px;
+    }
+
+    .notification-link {
+        display: block;
+        color: inherit;
+        font-size: 14px;
+        line-height: 1.6;
+        margin: 0 0 7px;
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+
+    .notification-link:hover {
+        color: var(--color-fresh);
+        text-decoration: underline;
+    }
+
+    .notification-link:focus-visible {
+        outline: 2px solid var(--color-charcoal);
+        outline-offset: 4px;
     }
 
     small {
