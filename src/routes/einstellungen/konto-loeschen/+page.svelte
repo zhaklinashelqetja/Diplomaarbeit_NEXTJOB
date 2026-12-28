@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import {
         Trash2,
         TriangleAlert,
@@ -11,7 +12,7 @@
     let dialog = $state(null);
 
     let canContinue = $derived(
-        confirmation === 'LÖSCHEN' && accepted
+        confirmation === m.delete_account_keyword() && accepted
     );
 
     function openDialog(event) {
@@ -74,19 +75,19 @@
 
             if (!response.ok) {
                 if (data.code === 'wrong_password') {
-                    error = 'Das eingegebene Passwort ist falsch.';
+                    error = m.delete_account_error_password();
                 } else if (data.code === 'admin_account') {
-                    error = 'Admin-Konten können hier nicht gelöscht werden.';
+                    error = m.delete_account_error_admin();
                 } else if (response.status === 401) {
-                    error = 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.';
+                    error = m.delete_account_error_session();
                 } else {
-                    error = 'Das Konto konnte nicht gelöscht werden.';
+                    error = m.delete_account_error_failed();
                 }
                 return;
             }
 
             if (!data.deleted) {
-                error = 'Die Kontolöschung konnte nicht bestätigt werden.';
+                error = m.delete_account_error_confirmation();
                 return;
             }
 
@@ -103,7 +104,7 @@
             await goto('/', { replaceState: true });
 
         } catch {
-            error = 'Die Anfrage konnte nicht bestätigt werden. Bitte prüfe deine Verbindung.';
+            error = m.delete_account_error_connection();
         } finally {
             loading = false;
         }
@@ -112,23 +113,22 @@
 </script>
 
 <svelte:head>
-    <title>Konto löschen | NextJob</title>
+    <title>{m.settings_delete_account()} | NextJob</title>
 </svelte:head>
 
 <section class="delete-page">
     <header>
-        <h2>Konto löschen</h2>
-        <p>Verwalte die Löschung deines NextJob-Kontos.</p>
+        <h2>{m.settings_delete_account()}</h2>
+        <p>{m.delete_account_description()}</p>
     </header>
 
     <div class="warning">
         <TriangleAlert size={26} strokeWidth={1.5} />
 
         <div>
-            <strong>Diese Aktion ist endgültig.</strong>
+            <strong>{m.delete_account_warning()}</strong>
             <p>
-                Nach der Kontolöschung kannst du dich
-                nicht mehr mit deinem Konto anmelden.
+                {m.delete_account_warning_description()}
             </p>
         </div>
     </div>
@@ -136,29 +136,29 @@
     <article class="delete-card">
         <div class="card-heading">
             <Trash2 size={24} strokeWidth={1.5} />
-            <h3>NextJob-Konto löschen</h3>
+            <h3>{m.delete_account_heading()}</h3>
         </div>
 
-        <p>Eine Kontolöschung kann folgende Bereiche betreffen:</p>
+        <p>{m.delete_account_affected()}</p>
 
         <ul>
-            <li>Dein Benutzerkonto und Profil</li>
-            <li>Deine veröffentlichten Inhalte</li>
-            <li>Deine Nachrichten und Kontakte</li>
-            <li>Deine gespeicherten Inhalte</li>
-            <li>Deine Abonnements und Einstellungen</li>
+            <li>{m.delete_account_profile()}</li>
+            <li>{m.delete_account_content()}</li>
+            <li>{m.delete_account_messages()}</li>
+            <li>{m.delete_account_saved()}</li>
+            <li>{m.delete_account_subscriptions()}</li>
         </ul>
 
         <form onsubmit={openDialog}>
             <label for="confirmation">
-                Gib LÖSCHEN ein, um fortzufahren.
+                {m.delete_account_instruction({ keyword: m.delete_account_keyword() })}
             </label>
 
             <input
                 id="confirmation"
                 type="text"
                 bind:value={confirmation}
-                placeholder="LÖSCHEN"
+                placeholder={m.delete_account_keyword()}
                 autocomplete="off"
                 required
             />
@@ -171,8 +171,7 @@
                 />
 
                 <span>
-                    Ich verstehe die möglichen Folgen
-                    einer endgültigen Kontolöschung.
+                    {m.delete_account_accept()}
                 </span>
             </label>
 
@@ -182,7 +181,7 @@
                 disabled={!canContinue}
             >
                 <Trash2 size={18} />
-                Konto löschen
+                {m.settings_delete_account()}
             </button>
         </form>
     </article>
@@ -191,9 +190,7 @@
         <ShieldCheck size={22} strokeWidth={1.5} />
 
         <p>
-            Zu deinem Schutz wird die endgültige
-            Kontolöschung eine zusätzliche
-            Identitätsbestätigung erfordern.
+            {m.delete_account_security_note()}
         </p>
     </div>
 
@@ -211,24 +208,23 @@
             <button
                 class="close-button" disabled={loading}
                 onclick={closeDialog}
-                aria-label="Schließen"
+                aria-label={m.delete_account_close()}
             >
                 <X size={22} />
             </button>
         </div>
 
         <h3 id="delete-title">
-            Konto endgültig löschen?
+            {m.delete_account_dialog_title()}
         </h3>
 
         <p>
-            Dein Konto und die zugehörigen Daten werden
-            unwiderruflich gelöscht.
+            {m.delete_account_dialog_description()}
         </p>
 
         <form class="delete-confirm-form" onsubmit={deleteAccount}>
             <label for="delete-password">
-                Aktuelles Passwort
+                {m.security_current_password()}
             </label>
 
             <input
@@ -236,7 +232,7 @@
                 type="password"
                 autocomplete="current-password"
                 bind:value={password}
-                placeholder="Passwort eingeben"
+                placeholder={m.delete_account_password_placeholder()}
                 disabled={loading}
                 required
             />
@@ -254,7 +250,7 @@
                     onclick={closeDialog}
                     disabled={loading}
                 >
-                    Abbrechen
+                    {m.security_cancel()}
                 </button>
 
                 <button
@@ -262,7 +258,7 @@
                     class="danger-button"
                     disabled={loading || !password || !canContinue}
                 >
-                    {loading ? 'Wird gelöscht ...' : 'Endgültig löschen'}
+                    {loading ? m.delete_account_loading() : m.delete_account_confirm()}
                 </button>
             </div>
         </form>
