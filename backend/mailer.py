@@ -13,7 +13,7 @@ from threading import Thread
 from flask import current_app
 
 
-def _send(app, to, subject, body):
+def _send(app, to, subject, body, html=None):
     with app.app_context():
         cfg = app.config
         if not cfg.get("SMTP_USER"):
@@ -25,6 +25,9 @@ def _send(app, to, subject, body):
         msg["To"] = to
         msg["Subject"] = subject
         msg.set_content(body)
+
+        if html is not None:
+            msg.add_alternative(html, subtype="html")
         try:
             with smtplib.SMTP(cfg["SMTP_HOST"], cfg["SMTP_PORT"],
                               timeout=15) as s:
@@ -36,11 +39,11 @@ def _send(app, to, subject, body):
             app.logger.error("Mail to %s failed: %s", to, e)
 
 
-def send_mail(to, subject, body):
+def send_mail(to, subject, body, html=None):
     """Fire and forget. Failures are logged, never returned to the client
     (otherwise the response would leak whether an address exists)."""
     app = current_app._get_current_object()
-    Thread(target=_send, args=(app, to, subject, body), daemon=True).start()
+    Thread(target=_send, args=(app, to, subject, body, html), daemon=True).start()
 
 
 def send_verification(to, first_name, token):
