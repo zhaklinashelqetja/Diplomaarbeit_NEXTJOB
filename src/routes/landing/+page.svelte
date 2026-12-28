@@ -137,8 +137,8 @@
         name="q"
         bind:value={searchQuery}
         type="search"
-        placeholder="Elektriker, Maler, Gartenarbeit ..."
-        aria-label="Lokale Dienstleistungen suchen"
+        placeholder={m.landing_search_example()}
+        aria-label={m.landing_search_aria()}
         class="w-full border-0 bg-transparent py-4 text-lg text-[#2A2E38] outline-none placeholder:text-[#999DA2] focus:ring-0"
         />
         </div>
@@ -154,10 +154,15 @@
 
     <!-- Popular searches -->
     <div class="mt-6 flex flex-wrap items-center gap-3 text-sm">
-     <span class="mr-1 font-bold uppercase tracking-[1.5px] text-[#777982]">Popular:</span>
-     {#each ['Elektriker','Sanitär','Maler','Gartenarbeit'] as term}
+     <span class="mr-1 font-bold uppercase tracking-[1.5px] text-[#777982]">{m.landing_popular_searches()}</span>
+     {#each [
+      ['Elektriker', m.worker_category_Electrician()],
+      ['Sanitär', m.landing_popular_plumbing()],
+      ['Maler', m.worker_category_Painter()],
+      ['Gartenarbeit', m.landing_popular_gardening()]
+     ] as [term, label]}
       <a href={`/jobs?q=${encodeURIComponent(term)}`} class="border border-[#D6DCD4] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D62] transition hover:border-[#62AA97] hover:bg-[#E7ECE5]">
-       {term}
+       {label}
       </a>
      {/each}
     </div>
@@ -176,7 +181,7 @@
    <div class="relative mx-auto w-full max-w-[650px] pb-12 pl-4 pt-4 lg:ml-auto">
     <div class="grid grid-cols-[1.1fr_0.9fr] gap-3">
      <div class="relative row-span-2 min-h-[420px] overflow-hidden bg-[#D8DED6] md:min-h-[540px]">
-      <img src="/images/handwerker.jpg" alt="Handwerker bei lokaler Arbeit" class="absolute inset-0 h-full w-full object-cover"/>
+      <img src="/images/handwerker.jpg" alt={m.landing_craftsman_alt()} class="absolute inset-0 h-full w-full object-cover"/>
       <div class="absolute inset-0 bg-gradient-to-t from-[#202A2F]/75 via-transparent to-transparent"></div>
       <div class="absolute bottom-7 left-6 right-6 text-white">
        <span class="mb-3 block text-xs font-bold uppercase tracking-[2px] text-[#A8B79E]">NEXTJOB / SHKODËR</span>
@@ -185,13 +190,13 @@
      </div>
 
      <div class="relative min-h-[205px] overflow-hidden bg-[#DDE5DF] md:min-h-[260px]">
-      <img src="/images/elektrotechnik.jpg" alt="Elektriker bei der Arbeit" class="absolute inset-0 h-full w-full object-cover"/>
+      <img src="/images/elektrotechnik.jpg" alt={m.landing_electrician_alt()} class="absolute inset-0 h-full w-full object-cover"/>
       <div class="absolute inset-0 bg-[#2A2E38]/15"></div>
       <div class="absolute bottom-4 left-4 bg-white px-4 py-3 text-base font-bold text-[#2A2E38]">{m.landing_elektrotechnik_name()}</div>
      </div>
 
      <div class="relative min-h-[205px] overflow-hidden bg-[#DDE5DF] md:min-h-[260px]">
-      <img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=85" alt="Gartenarbeit" class="absolute inset-0 h-full w-full object-cover"/>
+      <img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=85" alt={m.landing_popular_gardening()} class="absolute inset-0 h-full w-full object-cover"/>
       <div class="absolute inset-0 bg-[#2A2E38]/15"></div>
       <div class="absolute bottom-4 left-4 bg-white px-4 py-3 text-base font-bold text-[#2A2E38]">{m.landing_garten_name()}</div>
      </div>
@@ -200,8 +205,8 @@
   </div>
 
   <div class="mx-auto mt-20 flex max-w-[1440px] flex-wrap items-center justify-between gap-4 border-t border-[#2A2E38]/15 pt-6">
-   <span class="text-sm font-bold uppercase tracking-[2px] text-[#777982]">NEXTJOB COMMUNITY</span>
-   <span class="text-sm font-bold tracking-[2px] text-[#62AA97]">LOCAL SERVICES / SHKODËR</span>
+   <span class="text-sm font-bold uppercase tracking-[2px] text-[#777982]">{m.landing_community()}</span>
+   <span class="text-sm font-bold tracking-[2px] text-[#62AA97]">{m.landing_services_city()}</span>
   </div>
  </section>
 

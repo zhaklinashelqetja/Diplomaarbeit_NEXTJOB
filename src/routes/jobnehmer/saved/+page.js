@@ -1,5 +1,6 @@
 
 import { API_URL, localizedUrl } from '$lib/api.js';
+import * as m from '$lib/paraglide/messages.js';
 
 export async function load({ fetch }) {
     const token = localStorage.getItem('token');
@@ -8,7 +9,7 @@ export async function load({ fetch }) {
         return {
             user: null,
             savedJobs: [],
-            error: 'Bitte melde dich an, um deine gespeicherten Jobs zu sehen.'
+            error: m.saved_login_required()
         };
     }
 
@@ -28,8 +29,8 @@ export async function load({ fetch }) {
                 savedJobs: [],
                 error:
                     userResponse.status === 401
-                        ? 'Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.'
-                        : 'Dein Benutzerprofil konnte nicht geladen werden.'
+                        ? m.session_expired()
+                        : m.profile_load_failed()
             };
         }
 
@@ -54,8 +55,8 @@ export async function load({ fetch }) {
                 savedJobs: [],
                 error:
                     savedResponse.status === 401
-                        ? 'Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.'
-                        : 'Deine gespeicherten Jobs konnten nicht geladen werden.'
+                        ? m.session_expired()
+                        : m.saved_load_failed()
             };
         }
 
@@ -87,7 +88,7 @@ export async function load({ fetch }) {
         return {
             user: null,
             savedJobs: [],
-            error: 'Der Server ist momentan nicht erreichbar.'
+            error: m.common_server_error()
         };
     }
 }

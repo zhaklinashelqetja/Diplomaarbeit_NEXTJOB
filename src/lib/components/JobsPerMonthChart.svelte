@@ -1,6 +1,8 @@
 
 <script>
     import { getLocale } from '$lib/paraglide/runtime.js';
+    import * as m from '$lib/paraglide/messages.js';
+    import { formatNumber as formatLocalizedNumber } from '$lib/l10n.js';
 
     let { data = [] } = $props();
 
@@ -36,7 +38,7 @@
     }
 
     const formatNumber = (value) =>
-        new Intl.NumberFormat('de-DE').format(Number(value ?? 0));
+        formatLocalizedNumber(Number(value ?? 0));
 
     const getValue = (item, ...keys) => {
         for (const key of keys) {
@@ -137,21 +139,21 @@
         <div class="flex items-center gap-3">
             <span class="h-3 w-3 bg-[#8FB0C4]"></span>
             <span class="text-base font-medium text-[#2A2E38]/75">
-                Veröffentlichte Jobs
+                {m.admin_chart_published()}
             </span>
         </div>
 
         <div class="flex items-center gap-3">
             <span class="h-3 w-3 bg-[#62AA97]"></span>
             <span class="text-base font-medium text-[#2A2E38]/75">
-                Abgeschlossene Jobs
+                {m.admin_chart_completed()}
             </span>
         </div>
 
         <div class="flex items-center gap-3">
             <span class="h-3 w-3 bg-[#D6B59C]"></span>
             <span class="text-base font-medium text-[#2A2E38]/75">
-                Stornierte Jobs
+                {m.admin_chart_cancelled()}
             </span>
         </div>
     </div>
@@ -162,7 +164,7 @@
                 viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                 class="h-auto min-w-[650px] w-full"
                 role="img"
-                aria-label="Jobs pro Monat: veröffentlichte, abgeschlossene und stornierte Jobs"
+                aria-label={m.admin_chart_jobs_aria()}
             >
                 <!-- Horizontal grid lines and Y-axis labels -->
                 {#each ticks as tick}
@@ -282,7 +284,7 @@
     {:else}
         <div class="py-12 text-center">
             <p class="text-base leading-7 text-[#2A2E38]/55">
-                Keine monatlichen Jobdaten vorhanden.
+                {m.admin_chart_no_jobs()}
             </p>
         </div>
     {/if}

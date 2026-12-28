@@ -1,6 +1,7 @@
 
 <script>
     import RegistrationGrowthChart from '$lib/components/RegistrationGrowthChart.svelte';
+    import { formatNumber } from '$lib/l10n.js';
     import JobsPerMonthChart from '$lib/components/JobsPerMonthChart.svelte';
     import { goto } from '$app/navigation';
     import * as m from '$lib/paraglide/messages.js';
@@ -44,10 +45,10 @@
     const topWorkers = $derived(data.topWorkers ?? []);
 
     const number = (value) =>
-        new Intl.NumberFormat('de-DE').format(Number(value ?? 0));
+        formatNumber(Number(value ?? 0));
 
     const percent = (value) =>
-        `${Number(value ?? 0).toFixed(1)} %`;
+        `${formatNumber(Number(value ?? 0), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 
     const sectionLabel =
         'text-sm font-semibold uppercase tracking-[0.14em] text-[#2A2E38]/55';
@@ -232,15 +233,15 @@
             <div class="mb-14 border-t border-[#2A2E38]/15 pt-8">
                 <div class="mb-7">
                     <p class={sectionLabel}>
-                        Monatliche Entwicklung
+                        {m.admin_monthly_development()}
                     </p>
 
                     <h3 class={sectionTitle}>
-                        Jobs pro Monat
+                        {m.admin_jobs_per_month()}
                     </h3>
 
                     <p class="mt-3 text-base leading-7 text-[#2A2E38]/55">
-                        Veröffentlichte, abgeschlossene und stornierte Jobs im Monatsvergleich
+                        {m.admin_jobs_monthly_comparison()}
                     </p>
                 </div>
 
@@ -260,7 +261,7 @@
                         </h3>
 
                         <p class="mt-3 text-base leading-7 text-[#2A2E38]/55">
-                            Nachfrage und verfügbare Workers pro Beruf
+                            {m.admin_category_demand_intro()}
                         </p>
                     </div>
 
@@ -281,18 +282,18 @@
                                             </div>
 
                                             <p class="shrink-0 whitespace-nowrap text-base font-semibold leading-6">
-                                                {number(category.open_problems)} offene Jobs
+                                                {number(category.open_problems)} {m.admin_open_jobs()}
                                             </p>
                                         </div>
 
                                         <div class="grid grid-cols-2 gap-4 text-base leading-6 text-[#2A2E38]/65">
                                             <p>
-                                                Alle Jobs:
+                                                {m.admin_total_jobs()}
                                                 <strong class="text-[#2A2E38]">{number(category.total_problems)}</strong>
                                             </p>
 
                                             <p>
-                                                Workers:
+                                                {m.admin_workers()}:
                                                 <strong class="text-[#2A2E38]">{number(category.workers_offering)}</strong>
                                             </p>
                                         </div>
@@ -318,11 +319,11 @@
                 <div class="min-w-0 border-t border-[#2A2E38]/15 pt-7">
                     <div class="mb-6">
                         <h3 class="text-2xl font-semibold leading-7">
-                            Nachfrage nach Stadtteilen
+                            {m.admin_neighborhood_demand()}
                         </h3>
 
                         <p class="mt-3 text-base leading-7 text-[#2A2E38]/55">
-                            Offene Jobs, alle Jobs und verfügbare Workers
+                            {m.admin_neighborhood_intro()}
                         </p>
                     </div>
 
@@ -342,11 +343,11 @@
                                                 </p>
 
                                                 <p class="mt-2 text-base leading-6 text-[#2A2E38]/55">
-                                                    {number(neighborhood.workers_serving)} Workers
+                                                    {number(neighborhood.workers_serving)} {m.admin_workers()}
                                                 </p>
 
                                                 <p class="mt-1 text-base leading-6 text-[#2A2E38]/55">
-                                                    Alle Jobs: {number(neighborhood.total_problems)}
+                                                    {m.admin_total_jobs()} {number(neighborhood.total_problems)}
                                                 </p>
                                             </div>
 
@@ -356,7 +357,7 @@
                                                 </p>
 
                                                 <p class="mt-1 text-sm leading-6 text-[#2A2E38]/55">
-                                                    offene Jobs
+                                                    {m.admin_open_jobs()}
                                                 </p>
                                             </div>
                                         </div>
@@ -365,7 +366,7 @@
                             </div>
                         {:else}
                             <p class="py-4 text-base leading-7 text-[#2A2E38]/50">
-                                Keine Stadtteildaten vorhanden.
+                                {m.admin_no_neighborhood_data()}
                             </p>
                         {/if}
                     </div>
@@ -380,7 +381,7 @@
                     </h3>
 
                     <p class="mt-3 text-base leading-7 text-[#2A2E38]/55">
-                        Am häufigsten gesuchte Begriffe
+                        {m.admin_search_terms()}
                     </p>
                 </div>
 
@@ -400,7 +401,7 @@
                                     </div>
 
                                     <span class="shrink-0 whitespace-nowrap text-base leading-6 text-[#2A2E38]/60">
-                                        {number(search.search_count)} Suchen
+                                        {Number(search.search_count) === 1 ? m.admin_search_one() : m.admin_searches_count({ count: number(search.search_count) })}
                                     </span>
                                 </div>
                             {/each}
@@ -417,11 +418,11 @@
             <div class="mt-14 border-t border-[#2A2E38]/15 pt-7">
                 <div class="mb-6">
                     <h3 class="text-2xl font-semibold leading-7">
-                        Top-Probleme
+                        {m.admin_top_jobs()}
                     </h3>
 
                     <p class="mt-3 text-base leading-7 text-[#2A2E38]/55">
-                        Jobs mit den meisten Aufrufen und Angeboten
+                        {m.admin_top_jobs_intro()}
                     </p>
                 </div>
 
@@ -435,13 +436,13 @@
                                     </p>
 
                                     <p class="mt-2 break-words text-lg font-semibold leading-7">
-                                        {getName(problem, 'title', 'problem_title', 'name')}
+                                        {problem.title_localized ?? getName(problem, 'title', 'problem_title', 'name')}
                                     </p>
 
                                     <div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
                                         <div>
                                             <p class="text-sm leading-6 text-[#2A2E38]/55">
-                                                Aufrufe
+                                                {m.admin_views()}
                                             </p>
 
                                             <p class="mt-1 text-2xl font-semibold">
@@ -451,7 +452,7 @@
 
                                         <div>
                                             <p class="text-sm leading-6 text-[#2A2E38]/55">
-                                                Angebote
+                                                {m.admin_stat_offers()}
                                             </p>
 
                                             <p class="mt-1 text-2xl font-semibold">
@@ -461,7 +462,7 @@
 
                                         <div>
                                             <p class="text-sm leading-6 text-[#2A2E38]/55">
-                                                Angebotsrate
+                                                {m.admin_offer_rate()}
                                             </p>
 
                                             <p class="mt-1 text-2xl font-semibold">
@@ -474,7 +475,7 @@
                         </div>
                     {:else}
                         <p class="py-4 text-base leading-7 text-[#2A2E38]/50">
-                            Keine Daten zu Top-Problemen vorhanden.
+                            {m.admin_no_top_jobs()}
                         </p>
                     {/if}
                 </div>
@@ -484,11 +485,11 @@
             <div class="mt-14 border-t border-[#2A2E38]/15 pt-7">
                 <div class="mb-6">
                     <h3 class="text-2xl font-semibold leading-7">
-                        Top-Workers
+                        {m.admin_top_workers()}
                     </h3>
 
                     <p class="mt-3 text-base leading-7 text-[#2A2E38]/55">
-                        Die erfolgreichsten Workers auf NextJob
+                        {m.admin_top_workers_intro()}
                     </p>
                 </div>
 
@@ -505,7 +506,7 @@
                                         <p class="break-words text-lg font-semibold leading-7">
                                             {getName(worker, 'full_name', 'name', 'worker_name') !== 'Worker'
                                                 ? getName(worker, 'full_name', 'name', 'worker_name')
-                                                : `${worker.first_name ?? ''} ${worker.last_name ?? ''}`.trim() || 'Worker'}
+                                                : `${worker.first_name ?? ''} ${worker.last_name ?? ''}`.trim() || m.public_profile_worker()}
                                         </p>
 
                                         <p class="mt-1 break-words text-base leading-6 text-[#2A2E38]/55">
@@ -520,8 +521,8 @@
 
                                         <p class="text-sm leading-6 text-[#2A2E38]/55">
                                             {worker.score !== undefined || worker.points !== undefined
-                                                ? 'Punkte'
-                                                : 'Jobs'}
+                                                ? m.leaderboard_points()
+                                                : m.admin_jobs_label()}
                                         </p>
                                     </div>
                                 </div>
@@ -529,7 +530,7 @@
                         </div>
                     {:else}
                         <p class="py-4 text-base leading-7 text-[#2A2E38]/50">
-                            Keine Worker-Rangliste vorhanden.
+                            {m.admin_no_top_workers()}
                         </p>
                     {/if}
                 </div>

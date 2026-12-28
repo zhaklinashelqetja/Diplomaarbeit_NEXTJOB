@@ -1,4 +1,5 @@
 import { API_URL } from '$lib/api.js';
+import * as m from '$lib/paraglide/messages.js';
 import { browser } from '$app/environment';
 
 export async function load({ fetch }) {
@@ -11,7 +12,7 @@ export async function load({ fetch }) {
     if (!token) {
         return {
             user: null,
-            error: 'Bitte melde dich an, um dein Profil zu sehen.'
+            error: m.profile_login_required()
         };
     }
 
@@ -27,8 +28,8 @@ export async function load({ fetch }) {
                 user: null,
                 error:
                     response.status === 401
-                        ? 'Deine Anmeldung ist nicht mehr gültig. Bitte melde dich erneut an.'
-                        : 'Dein Profil konnte nicht geladen werden.'
+                        ? m.session_expired()
+                        : m.profile_load_failed()
             };
         }
 
@@ -43,7 +44,7 @@ export async function load({ fetch }) {
 
         return {
             user: null,
-            error: 'Der Server ist momentan nicht erreichbar.'
+            error: m.common_server_error()
         };
     }
 }

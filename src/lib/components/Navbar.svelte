@@ -123,7 +123,7 @@
                 if (!token) return;
 
                 const response = await fetch(
-                    `${API_URL}/api/notifications?unread=1`,
+                    localizedUrl('/api/notifications?unread=1'),
                     {
                         headers: {
                             Authorization: `Bearer ${token}`
@@ -185,7 +185,7 @@
                                 'NextJob',
                                 item.message_localized ??
                                     item.message ??
-                                    'Neue Benachrichtigung',
+                                    m.nav_new_notification(),
                                 () => {
                                     if (
                                         $currentUser?.user_id === userId
@@ -252,13 +252,7 @@
                 : null
     );
 
-    let settingsLabel = $derived(
-        selectedLocale === 'sq'
-            ? 'Cilësimet'
-            : selectedLocale === 'en'
-                ? 'Settings'
-                : 'Einstellungen'
-    );
+    let settingsLabel = $derived(m.footer_settings());
 
     let isAdmin = $derived(
         $isLoggedIn &&
@@ -546,7 +540,7 @@
                     onfocus={() => (searchOpen = true)}
                     oninput={() => (searchOpen = true)}
                     placeholder={m.search_jobs()}
-                    aria-label={m.search_jobs()}
+                    aria-label={m.nav_search_help()}
                 />
 
                 {#if searchQuery}
@@ -734,7 +728,7 @@
                     
                 </a>
 
-                <a title="Administrationspanel" aria-label="Administrationspanel"
+                <a title={m.admin_page_title()} aria-label={m.admin_page_title()}
                     href={resolve('/admin')}
                     class="nav-icon-link"
                     class:active={page.url.pathname.startsWith(resolve('/admin'))}
@@ -1061,7 +1055,7 @@
                     class="mobile-link"
                 >
                     <ShieldCheck size={19} />
-                    Administrationspanel
+                    {m.admin_page_title()}
                 </a>
 
                 <button

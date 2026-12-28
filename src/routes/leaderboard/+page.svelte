@@ -1,6 +1,7 @@
 
 <script>
     import * as m from '$lib/paraglide/messages.js';
+    import { formatNumber } from '$lib/l10n.js';
     import { ArrowUpRight, MapPin, Trophy, Star } from '@lucide/svelte';
 
     let { data } = $props();
@@ -36,7 +37,7 @@
     }
 
     function getRating(user) {
-        return Number(user.rating ?? user.average_rating ?? 0).toFixed(1);
+        return formatNumber(user.rating ?? user.average_rating ?? 0, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     }
 
     function getReviews(user) {
@@ -78,7 +79,7 @@
                     <div class="flex items-center gap-3">
                         <span class="h-2.5 w-2.5 rounded-full bg-[#62AA97]"></span>
                         <span class="text-xs font-bold uppercase tracking-[2.5px] text-[#2A2E38]">
-                            NEXTJOB COMMUNITY
+                            {m.landing_community()}
                         </span>
                     </div>
                 </div>

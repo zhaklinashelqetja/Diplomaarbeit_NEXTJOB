@@ -1,5 +1,6 @@
 
 import { browser } from '$app/environment';
+import * as m from '$lib/paraglide/messages.js';
 import { API_URL, localizedUrl } from '$lib/api.js';
 
 export const ssr = false;
@@ -25,7 +26,7 @@ export async function load({ fetch }) {
     if (!token) {
         return {
             ...emptyData,
-            error: 'Bitte zuerst einloggen.'
+            error: m.verify_login_required()
         };
     }
 
@@ -47,7 +48,7 @@ export async function load({ fetch }) {
         if (userResponse.status === 401) {
             return {
                 ...emptyData,
-                error: 'Die Anmeldung ist nicht mehr gültig. Bitte erneut einloggen.'
+                error: m.session_expired()
             };
         }
 
@@ -73,7 +74,7 @@ export async function load({ fetch }) {
             return {
                 ...emptyData,
                 user,
-                error: 'Die Anmeldung ist nicht mehr gültig. Bitte erneut einloggen.'
+                error: m.session_expired()
             };
         }
 
@@ -81,7 +82,7 @@ export async function load({ fetch }) {
             return {
                 ...emptyData,
                 user,
-                error: 'Du benötigst ein Jobnehmer-Profil, um die Aufträge zu sehen.'
+                error: m.worker_profile_required()
             };
         }
 
@@ -125,7 +126,7 @@ export async function load({ fetch }) {
                 return {
                     ...emptyData,
                     user,
-                    error: 'Die Anmeldung ist nicht mehr gültig. Bitte erneut einloggen.'
+                    error: m.session_expired()
                 };
             }
 
@@ -152,7 +153,7 @@ export async function load({ fetch }) {
 
         return {
             ...emptyData,
-            error: 'Die Aufträge konnten nicht geladen werden. Bitte versuche es erneut.'
+            error: m.worker_jobs_failed()
         };
     }
 }

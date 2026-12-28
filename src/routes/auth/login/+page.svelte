@@ -52,7 +52,7 @@
 				} else if (data.error === 'Account is deactivated') {
 					error = 'login_deactivated';
 				} else {
-					error = data.error || 'login_failed';
+					error = 'login_failed';
 				}
 
 				return;

@@ -1,6 +1,7 @@
 
 <script>
   import { onMount } from 'svelte';
+  import { getLocale } from '$lib/paraglide/runtime.js';
   import { ArrowUpRight, ArrowRight, ArrowLeft, ArrowDown, MapPin, Plus, Hammer, Camera, BookOpen, Coffee, Download, Check } from '@lucide/svelte';
   import Reviews from '$lib/components/Reviews.svelte';
   import * as m from '$lib/paraglide/messages.js';
@@ -64,7 +65,7 @@
   <meta property="og:title" content={m.home_meta_title()} />
   <meta property="og:description" content={m.home_meta_description()} />
   <meta property="og:type" content="website" />
-  <meta property="og:locale" content="en_US" />
+  <meta property="og:locale" content={({ de: 'de_AT', sq: 'sq_AL', en: 'en_GB' })[getLocale()]} />
 
   <noscript><style>.start-form-wrap form,.audience-switch{display:none!important}</style></noscript>
 </svelte:head>

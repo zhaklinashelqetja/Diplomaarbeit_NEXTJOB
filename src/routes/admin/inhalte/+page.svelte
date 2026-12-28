@@ -13,10 +13,10 @@
 
     // Nur der Hero (oben auf der Startseite) ist bearbeitbar
     const fields = [
-        { key: 'home_hero_title1', label: 'Titel Zeile 1' },
-        { key: 'home_hero_title2', label: 'Titel Zeile 2' },
-        { key: 'home_hero_description1', label: 'Text Zeile 1' },
-        { key: 'home_hero_description2', label: 'Text Zeile 2' }
+        { key: 'home_hero_title1', label: m.cms_title_first() },
+        { key: 'home_hero_title2', label: m.cms_title_second() },
+        { key: 'home_hero_description1', label: m.cms_text_first() },
+        { key: 'home_hero_description2', label: m.cms_text_second() }
     ];
 
     // Das Hero-Foto gilt für alle Sprachen (lang = 'all')
@@ -60,7 +60,7 @@
     beforeNavigate(({ type, cancel }) => {
         if (!anyChanges) return;
         if (type === 'leave') cancel(); // Browser zeigt seine eigene Warnung
-        else if (!confirm('Ungespeicherte Änderungen verwerfen?')) cancel();
+        else if (!confirm(m.cms_discard())) cancel();
     });
 
     async function putContent(key, saveLang, value) {
@@ -72,28 +72,28 @@
             },
             body: JSON.stringify({ lang: saveLang, value })
         });
-        if (!response.ok) throw new Error(`Fehler ${response.status}`);
+        if (!response.ok) throw new Error(m.admin_dashboard_api_error({ status: response.status }));
     }
 
     // Alle geänderten Texte der aktuellen Sprache speichern
     async function saveTexts() {
         const empty = changed.find((f) => !values[lang][f.key].trim());
         if (empty) {
-            message = `"${empty.label}" darf nicht leer sein.`;
+            message = m.cms_empty_field({ field: empty.label });
             return;
         }
 
         busy = true;
-        message = 'Speichert ...';
+        message = m.cms_saving();
         try {
             for (const field of changed) {
                 const value = values[lang][field.key].trim();
                 await putContent(field.key, lang, value);
                 saved[lang][field.key] = value;
             }
-            message = 'Gespeichert. Die Startseite zeigt jetzt die neuen Texte.';
+            message = m.cms_saved();
         } catch (error) {
-            message = `Speichern fehlgeschlagen (${error.message}).`;
+            message = m.cms_save_failed({ error: error.message });
         }
         busy = false;
     }
@@ -111,16 +111,16 @@
         if (!file) return;
 
         if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-            message = 'Nur PNG, JPG oder WEBP.';
+            message = m.cms_formats();
             return;
         }
         if (file.size > 8 * 1024 * 1024) {
-            message = 'Das Foto ist zu groß (max. 8 MB).';
+            message = m.cms_too_large();
             return;
         }
 
         busy = true;
-        message = 'Foto wird hochgeladen ...';
+        message = m.cms_uploading();
         try {
             const body = new FormData();
             body.append('photo', file);
@@ -130,13 +130,13 @@
                 headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
                 body
             });
-            if (!response.ok) throw new Error(`Fehler ${response.status}`);
+            if (!response.ok) throw new Error(m.admin_dashboard_api_error({ status: response.status }));
 
             const result = await response.json();
             await saveImage(`${API_URL}${result.url}`);
-            message = 'Neues Foto gespeichert.';
+            message = m.cms_photo_saved();
         } catch (error) {
-            message = `Upload fehlgeschlagen (${error.message}).`;
+            message = m.cms_upload_failed({ error: error.message });
         }
         busy = false;
     }
@@ -145,15 +145,15 @@
     async function saveImageUrl() {
         const url = values.all.hero_image.trim();
         if (!url.startsWith('https://')) {
-            message = 'Die Bild-URL muss mit https:// beginnen.';
+            message = m.cms_https_required();
             return;
         }
         busy = true;
         try {
             await saveImage(url);
-            message = 'Neues Foto gespeichert.';
+            message = m.cms_photo_saved();
         } catch (error) {
-            message = `Speichern fehlgeschlagen (${error.message}).`;
+            message = m.cms_save_failed({ error: error.message });
         }
         busy = false;
     }
@@ -162,32 +162,32 @@
         busy = true;
         try {
             await saveImage(imageFallback);
-            message = 'Standardfoto wiederhergestellt.';
+            message = m.cms_photo_reset();
         } catch (error) {
-            message = `Speichern fehlgeschlagen (${error.message}).`;
+            message = m.cms_save_failed({ error: error.message });
         }
         busy = false;
     }
 </script>
 
 <svelte:head>
-    <title>Startseite bearbeiten | NextJob Admin</title>
+    <title>{m.cms_edit_home()} | NextJob Admin</title>
 </svelte:head>
 
 <div class="min-h-screen bg-[#F5F1EE] text-[#2A2E38]">
     <main class="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
         <section class="flex flex-col justify-between gap-6 border-b border-[#2A2E38]/15 pb-8 md:flex-row md:items-end">
             <div>
-                <a href="/admin" class="text-sm text-[#2A2E38]/60 hover:text-[#2A2E38]">← Admin-Dashboard</a>
+                <a href="/admin" class="text-sm text-[#2A2E38]/60 hover:text-[#2A2E38]">← {m.admin_page_title()}</a>
                 <h1 class="mt-4 text-4xl font-semibold tracking-tight">
-                    Startseite bearbeiten<span class="text-[#62AA97]">.</span>
+                    {m.cms_edit_home()}<span class="text-[#62AA97]">.</span>
                 </h1>
                 <p class="mt-3 max-w-xl text-sm leading-7 text-[#2A2E38]/65">
-                    Titel, Text und Foto oben auf der Startseite. Rechts siehst du sofort, wie es aussieht.
+                    {m.cms_intro()}
                 </p>
             </div>
             <a href="/" target="_blank" rel="noreferrer" class="text-sm font-semibold underline underline-offset-4 hover:text-[#62AA97]">
-                Startseite öffnen ↗
+                {m.cms_open_home()} ↗
             </a>
         </section>
 
@@ -200,26 +200,26 @@
             <div class="space-y-8">
                 <!-- Foto (gilt für alle Sprachen) -->
                 <section class="border border-[#2A2E38]/10 bg-white p-5 sm:p-6">
-                    <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">Foto</h2>
-                    <p class="mt-1 pl-3 text-xs text-[#2A2E38]/50">Gilt für alle Sprachen. PNG, JPG oder WEBP, max. 8 MB.</p>
+                    <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">{m.common_photo()}</h2>
+                    <p class="mt-1 pl-3 text-xs text-[#2A2E38]/50">{m.cms_photo_hint()}</p>
 
                     <div class="mt-5 flex flex-wrap items-center gap-3">
                         <label class="cursor-pointer bg-[#2A2E38] px-4 py-2 text-sm font-semibold text-white hover:bg-[#62AA97] {busy ? 'pointer-events-none opacity-50' : ''}">
-                            Foto hochladen
+                            {m.cms_upload()}
                             <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange={uploadPhoto} disabled={busy} />
                         </label>
                         <button type="button" onclick={resetImage} disabled={busy || saved.all.hero_image === imageFallback} class="text-sm text-[#2A2E38]/60 underline underline-offset-4 hover:text-[#2A2E38] disabled:no-underline disabled:opacity-40">
-                            Standardfoto
+                            {m.cms_default_photo()}
                         </button>
                         <button type="button" onclick={() => (showUrl = !showUrl)} class="text-sm text-[#2A2E38]/60 underline underline-offset-4 hover:text-[#2A2E38]">
-                            oder Bild-URL
+                            {m.cms_or_url()}
                         </button>
                     </div>
 
                     {#if showUrl}
                         <div class="mt-4 flex gap-2">
-                            <input bind:value={values.all.hero_image} aria-label="Bild-URL" placeholder="https://..." class="w-full border border-[#2A2E38]/20 px-3 py-2 text-sm" />
-                            <button type="button" onclick={saveImageUrl} disabled={busy} class="border border-[#2A2E38] px-4 py-2 text-sm font-semibold hover:bg-[#2A2E38] hover:text-white disabled:opacity-50">Speichern</button>
+                            <input bind:value={values.all.hero_image} aria-label={m.cms_image_url()} placeholder="https://..." class="w-full border border-[#2A2E38]/20 px-3 py-2 text-sm" />
+                            <button type="button" onclick={saveImageUrl} disabled={busy} class="border border-[#2A2E38] px-4 py-2 text-sm font-semibold hover:bg-[#2A2E38] hover:text-white disabled:opacity-50">{m.common_save()}</button>
                         </div>
                     {/if}
                 </section>
@@ -227,7 +227,7 @@
                 <!-- Texte pro Sprache -->
                 <section class="border border-[#2A2E38]/10 bg-white p-5 sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-4">
-                        <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">Texte</h2>
+                        <h2 class="border-l-2 border-[#A8B79E] pl-3 text-lg font-semibold">{m.cms_texts()}</h2>
                         <div class="flex border border-[#2A2E38]/15">
                             {#each languages as l}
                                 <button
@@ -248,7 +248,7 @@
                             <div class="flex items-baseline justify-between gap-3">
                                 <label for={id} class="text-sm font-semibold">
                                     {field.label}
-                                    {#if isChanged}<span class="ml-2 text-xs font-normal text-[#62AA97]">● nicht gespeichert</span>{/if}
+                                    {#if isChanged}<span class="ml-2 text-xs font-normal text-[#62AA97]">● {m.cms_unsaved()}</span>{/if}
                                 </label>
                                 <button
                                     type="button"
@@ -256,7 +256,7 @@
                                     disabled={values[lang][field.key] === defaultText(field.key, lang)}
                                     class="text-xs text-[#2A2E38]/50 underline underline-offset-4 hover:text-[#2A2E38] disabled:no-underline disabled:opacity-40"
                                 >
-                                    Standardtext
+                                    {m.cms_default_text()}
                                 </button>
                             </div>
                             <input id={id} maxlength="120" bind:value={values[lang][field.key]} class="mt-2 w-full border border-[#2A2E38]/20 px-3 py-2 text-sm" />
@@ -269,7 +269,11 @@
                         disabled={busy || changed.length === 0}
                         class="mt-6 w-full bg-[#2A2E38] px-4 py-3 text-sm font-semibold text-white hover:bg-[#62AA97] disabled:opacity-40"
                     >
-                        {changed.length === 0 ? 'Alles gespeichert' : `${changed.length} Änderung${changed.length === 1 ? '' : 'en'} speichern`}
+                        {changed.length === 0
+                            ? m.cms_all_saved()
+                            : changed.length === 1
+                                ? m.cms_save_one()
+                                : m.cms_save_many({ count: changed.length })}
                     </button>
                 </section>
             </div>
@@ -277,7 +281,7 @@
             <!-- Live-Vorschau -->
             <aside class="lg:sticky lg:top-8 lg:self-start">
                 <p class="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-[#2A2E38]/45">
-                    Vorschau · {languages.find((l) => l.code === lang).label}
+                    {m.cms_preview()} · {languages.find((l) => l.code === lang).label}
                 </p>
                 <div class="grid grid-cols-[1.2fr_1fr] border border-[#2A2E38]/10 bg-[#F5F1EE]">
                     <div class="flex flex-col justify-center p-6 sm:p-8">
@@ -291,9 +295,9 @@
                         </p>
                         <span class="mt-6 w-fit bg-[#2A2E38] px-4 py-2 text-xs font-semibold text-white">{m.home_find_professional({}, { locale: lang })} ↗</span>
                     </div>
-                    <img src={values.all.hero_image} alt="Vorschau Hero-Foto" class="h-full min-h-72 w-full object-cover" />
+                    <img src={values.all.hero_image} alt={m.cms_preview_photo()} class="h-full min-h-72 w-full object-cover" />
                 </div>
-                <p class="mt-2 text-xs text-[#2A2E38]/45">Vereinfachte Ansicht. Auf der echten Startseite ist der Hero größer.</p>
+                <p class="mt-2 text-xs text-[#2A2E38]/45">{m.cms_preview_note()}</p>
             </aside>
         </div>
     </main>

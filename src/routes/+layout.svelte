@@ -6,12 +6,14 @@
 	import Footer from '$lib/components/Footer.svelte';
     import Chatbot from '$lib/components/Chatbot.svelte';
 	import { onMount } from 'svelte';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { checkLogin } from '$lib/auth.js';
 	import { initPWA } from '$lib/pwa.js';
 
 	let { children } = $props();
 
 	onMount(() => {
+		document.documentElement.lang = getLocale();
 		// PWA-Installationsereignisse erfassen
 		const cleanupPWA = initPWA();
 

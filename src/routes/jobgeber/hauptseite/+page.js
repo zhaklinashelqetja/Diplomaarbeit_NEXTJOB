@@ -1,5 +1,6 @@
 import { browser } from '$app/environment';
-import { API_URL } from '$lib/api.js';
+import * as m from '$lib/paraglide/messages.js';
+import { API_URL, localizedUrl } from '$lib/api.js';
  
 const empty = {
     user: null,
@@ -24,7 +25,7 @@ export async function load({ fetch }) {
     const token = localStorage.getItem('token');
  
     if (!token) {
-        return { ...empty, error: 'Bitte zuerst einloggen.' };
+        return { ...empty, error: m.verify_login_required() };
     }
  
     const headers = {
@@ -36,14 +37,14 @@ export async function load({ fetch }) {
         const userResponse = await fetch(`${API_URL}/api/auth/me`, { headers });
  
         if (!userResponse.ok) {
-            return { ...empty, error: 'Die Anmeldung ist nicht mehr gültig. Bitte erneut einloggen.' };
+            return { ...empty, error: m.session_expired() };
         }
  
         const userData = await userResponse.json();
         const user = userData.user ?? userData;
  
         if (user.account_type !== 'jobgeber') {
-            return { ...empty, user, error: 'Diese Seite ist nur für Jobgeber.' };
+            return { ...empty, user, error: m.employer_only() };
         }
  
         // Ein fehlender Endpunkt soll nicht die ganze Seite kaputt machen
@@ -53,9 +54,9 @@ export async function load({ fetch }) {
         // Eigene Aufträge, Beiträge und die Listen für das Formular laden
         const [jobsResponse, postsResponse, categoriesResponse, neighborhoodsResponse] =
             await Promise.all([
-                safe(`${API_URL}/api/problems/mine`, { headers }),
+                safe(localizedUrl(`${API_URL}/api/problems/mine`), { headers }),
                 safe(`${API_URL}/api/posts/mine`, { headers }),
-                safe(`${API_URL}/api/categories`),
+                safe(localizedUrl(`${API_URL}/api/categories`)),
                 safe(`${API_URL}/api/neighborhoods`)
             ]);
  
@@ -70,7 +71,7 @@ export async function load({ fetch }) {
     } catch (error) {
         console.error('Jobgeber-Hauptseite:', error);
  
-        return { ...empty, error: 'Die Verbindung zum Server konnte nicht hergestellt werden.' };
+        return { ...empty, error: m.common_server_error() };
     }
 }
  

@@ -120,7 +120,7 @@
             employer.customer_name ??
             employer.employer_name ??
             employer.jobgeber_name ??
-            (fullName || 'Jobgeber')
+            (fullName || m.public_profile_employer())
         );
     }
 
@@ -220,12 +220,12 @@
         const token = getToken();
 
         if (!token) {
-            followError = 'Bitte melde dich erneut an.';
+            followError = m.profile_login_again();
             return;
         }
 
         if (!employerId) {
-            followError = 'Die Jobgeber-ID konnte nicht geladen werden.';
+            followError = m.worker_follow_missing_id();
             return;
         }
 
@@ -270,7 +270,7 @@
                 throw new Error(
                     result.error ??
                     result.message ??
-                    'Die Follow-Aktion konnte nicht ausgeführt werden.'
+                    m.worker_follow_failed()
                 );
             }
 
@@ -656,7 +656,7 @@
 
                                 <div class="min-w-0">
                                     <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#2A2E38]/40">
-                                        Jobgeber
+                                        {m.public_profile_employer()}
                                     </p>
 
                                     <p class="mt-1 truncate text-sm font-semibold">
@@ -676,11 +676,11 @@
                                         }`}
                                     >
                                         {#if isFollowLoading(employerId)}
-                                            Bitte warten ...
+                                            {m.worker_follow_wait()}
                                         {:else if isFollowing(employerId)}
-                                            Entfolgen
+                                            {m.worker_unfollow()}
                                         {:else}
-                                            Folgen
+                                            {m.worker_follow()}
                                         {/if}
                                     </button>
                                 {/if}
@@ -688,7 +688,7 @@
 
                             <!-- AUFTRAG -->
                             <p class="mb-2 text-[10px] tracking-[0.15em] text-[#2A2E38]/40">
-                                AUFTRAG — {String(index + 1).padStart(2, '0')}
+                                {m.worker_job_singular().toLocaleUpperCase()} — {String(index + 1).padStart(2, '0')}
                             </p>
 
                             <h3 class="break-words text-2xl font-medium leading-snug tracking-[-0.04em]">

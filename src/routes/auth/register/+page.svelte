@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
-	import { API_URL } from '$lib/api.js';
+	import { localizedUrl } from '$lib/api.js';
 	import { isLoggedIn, loadCurrentUser } from '$lib/auth.js';
 	import { ArrowRight, ArrowUpRight, BriefcaseBusiness, UserRound, Mail, LockKeyhole, MapPin } from '@lucide/svelte';
 
@@ -49,7 +49,7 @@
 		loading = true;
 
 		try {
-			const res = await fetch(`${API_URL}/api/auth/register`, {
+			const res = await fetch(localizedUrl('/api/auth/register'), {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json'
@@ -69,7 +69,7 @@
 				if (data.error === 'Email already registered') {
 					error = 'register_email_exists';
 				} else {
-					error = data.error || 'register_failed';
+					error = 'register_failed';
 				}
 				return;
 			}

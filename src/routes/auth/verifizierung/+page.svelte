@@ -2,7 +2,7 @@
 <script>
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
-	import { API_URL } from '$lib/api.js';
+	import { localizedUrl } from '$lib/api.js';
 	import { isLoggedIn, currentUser } from '$lib/auth.js';
 	import {
 		ArrowLeft,
@@ -50,7 +50,7 @@
 		loading = true;
 
 		try {
-			const res = await fetch(`${API_URL}/api/auth/verify/request`, {
+			const res = await fetch(localizedUrl('/api/auth/verify/request'), {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
