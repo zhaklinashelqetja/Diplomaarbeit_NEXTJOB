@@ -996,5 +996,15 @@
   "unsubscribe_page_all_optional": "Unsubscribe from all optional emails",
   "unsubscribe_page_processing": "Processing...",
   "unsubscribe_page_confirm": "Confirm unsubscribe",
-  "unsubscribe_page_security_note": "Security-related emails will remain available."
+  "unsubscribe_page_security_note": "Security-related emails will remain available.",
+  "chatbot_welcome": "Hello! How can I help you with NextJob?",
+  "chatbot_placeholder": "Write a message ...",
+  "chatbot_loading": "Generating response ...",
+  "chatbot_error": "Request failed. Please try again.",
+  "chatbot_new_chat": "New chat",
+  "chatbot_close": "Close",
+  "chatbot_send": "Send",
+  "chatbot_subtitle": "AI Assistant",
+  "chatbot_disclaimer": "AI responses may contain mistakes.",
+  "chatbot_assistant_label": "NextJob Assistant"
 }

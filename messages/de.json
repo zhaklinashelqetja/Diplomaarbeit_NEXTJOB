@@ -996,5 +996,15 @@
   "unsubscribe_page_all_optional": "Alle optionalen E-Mails abbestellen",
   "unsubscribe_page_processing": "Wird verarbeitet...",
   "unsubscribe_page_confirm": "Abmeldung bestätigen",
-  "unsubscribe_page_security_note": "Sicherheitsrelevante E-Mails bleiben weiterhin verfügbar."
+  "unsubscribe_page_security_note": "Sicherheitsrelevante E-Mails bleiben weiterhin verfügbar.",
+  "chatbot_welcome": "Hallo! Wie kann ich dir bei NextJob helfen?",
+  "chatbot_placeholder": "Schreibe eine Nachricht ...",
+  "chatbot_loading": "Antwort wird erstellt ...",
+  "chatbot_error": "Die Anfrage ist fehlgeschlagen. Versuche es erneut.",
+  "chatbot_new_chat": "Neuer Chat",
+  "chatbot_close": "Schließen",
+  "chatbot_send": "Senden",
+  "chatbot_subtitle": "KI-Assistent",
+  "chatbot_disclaimer": "KI-Antworten können Fehler enthalten.",
+  "chatbot_assistant_label": "NextJob-Assistent"
 }

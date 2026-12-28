@@ -1,7 +1,7 @@
 <script>
     import { localizedUrl } from '$lib/api.js';
     import { isLoggedIn, currentUser } from '$lib/auth.js';
-    import { getLocale } from '$lib/paraglide/runtime.js';
+    import * as m from '$lib/paraglide/messages.js';
     import { tick, untrack } from 'svelte';
 
     let open = $state(false);
@@ -13,43 +13,7 @@
     let messageContainer = $state();
     let generation = 0;
 
-    const translations = {
-        de: {
-            welcome: 'Hallo! Wie kann ich dir bei NextJob helfen?',
-            placeholder: 'Schreibe eine Nachricht ...',
-            loading: 'Antwort wird erstellt ...',
-            error: 'Die Anfrage ist fehlgeschlagen. Versuche es erneut.',
-            newChat: 'Neuer Chat',
-            close: 'Schließen',
-            send: 'Senden',
-            subtitle: 'KI-Assistent',
-            disclaimer: 'KI-Antworten können Fehler enthalten.'
-        },
-        sq: {
-            welcome: 'Përshëndetje! Si mund të të ndihmoj?',
-            placeholder: 'Shkruaj një mesazh ...',
-            loading: 'Duke përgatitur përgjigjen ...',
-            error: 'Kërkesa dështoi. Provo përsëri.',
-            newChat: 'Bisedë e re',
-            close: 'Mbyll',
-            send: 'Dërgo',
-            subtitle: 'Asistenti AI',
-            disclaimer: 'Përgjigjet e AI mund të përmbajnë gabime.'
-        },
-        en: {
-            welcome: 'Hello! How can I help you with NextJob?',
-            placeholder: 'Write a message ...',
-            loading: 'Generating response ...',
-            error: 'Request failed. Please try again.',
-            newChat: 'New chat',
-            close: 'Close',
-            send: 'Send',
-            subtitle: 'AI Assistant',
-            disclaimer: 'AI responses may contain mistakes.'
-        }
-    };
 
-    let t = $derived(translations[getLocale()] ?? translations.de);
 
     function newChat() {
         generation++;
@@ -140,7 +104,7 @@
             ];
         } catch (err) {
             if (requestGeneration === generation) {
-                error = t.error;
+                error = m.chatbot_error();
                 console.error('Chatbot:', err);
             }
         } finally {
@@ -155,7 +119,7 @@
 {#if $isLoggedIn && $currentUser}
     {#if open}
         <section
-            aria-label="NextJob Assistant"
+            aria-label={m.chatbot_assistant_label()}
             class="fixed bottom-24 right-4 z-[1000]
                    flex h-[520px] max-h-[70dvh]
                    w-[calc(100vw-2rem)] max-w-[380px]
@@ -189,15 +153,15 @@
                 <div class="flex-1">
                     <p class="font-semibold">NextJob Assistant</p>
                     <p class="text-xs text-[#A8B79E]">
-                        {t.subtitle}
+                        {m.chatbot_subtitle()}
                     </p>
                 </div>
 
                 <button
                     type="button"
                     onclick={newChat}
-                    title={t.newChat}
-                    aria-label={t.newChat}
+                    title={m.chatbot_new_chat()}
+                    aria-label={m.chatbot_new_chat()}
                     class="p-2 text-xl hover:text-[#62AA97]"
                 >
                     +
@@ -206,7 +170,7 @@
                 <button
                     type="button"
                     onclick={() => open = false}
-                    aria-label={t.close}
+                    aria-label={m.chatbot_close()}
                     class="p-2 text-xl hover:text-[#62AA97]"
                 >
                     ×
@@ -223,7 +187,7 @@
                     class="max-w-[85%] self-start rounded-xl
                            bg-white p-3 text-sm text-[#2A2E38]"
                 >
-                    {t.welcome}
+                    {m.chatbot_welcome()}
                 </div>
 
                 {#each messages as item}
@@ -240,7 +204,7 @@
 
                 {#if loading}
                     <p class="animate-pulse text-xs text-[#2A2E38]/60">
-                        {t.loading}
+                        {m.chatbot_loading()}
                     </p>
                 {/if}
 
@@ -265,8 +229,8 @@
                     <input
                         bind:value={message}
                         maxlength="500"
-                        placeholder={t.placeholder}
-                        aria-label={t.placeholder}
+                        placeholder={m.chatbot_placeholder()}
+                        aria-label={m.chatbot_placeholder()}
                         class="min-w-0 flex-1 bg-transparent
                                px-2 text-sm text-[#2A2E38] outline-none"
                     />
@@ -274,7 +238,7 @@
                     <button
                         type="submit"
                         disabled={loading || !message.trim()}
-                        aria-label={t.send}
+                        aria-label={m.chatbot_send()}
                         class="rounded-lg bg-[#62AA97] p-3
                                text-white disabled:opacity-40"
                     >
@@ -295,7 +259,7 @@
                 </div>
 
                 <p class="mt-2 text-center text-[10px] text-[#2A2E38]/60">
-                    {t.disclaimer}
+                    {m.chatbot_disclaimer()}
                 </p>
             </form>
         </section>
@@ -304,7 +268,7 @@
     <button
         type="button"
         onclick={toggleChat}
-        aria-label="NextJob Assistant"
+        aria-label={m.chatbot_assistant_label()}
         aria-expanded={open}
         class="fixed bottom-6 right-4 z-[1000]
                flex h-14 w-14 items-center justify-center

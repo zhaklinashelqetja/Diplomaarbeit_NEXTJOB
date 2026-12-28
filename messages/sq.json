@@ -996,5 +996,15 @@
   "unsubscribe_page_all_optional": "Çregjistrohu nga të gjitha email-et opsionale",
   "unsubscribe_page_processing": "Po përpunohet...",
   "unsubscribe_page_confirm": "Konfirmo çregjistrimin",
-  "unsubscribe_page_security_note": "Email-et që lidhen me sigurinë mbeten të disponueshme."
+  "unsubscribe_page_security_note": "Email-et që lidhen me sigurinë mbeten të disponueshme.",
+  "chatbot_welcome": "Përshëndetje! Si mund të të ndihmoj me NextJob?",
+  "chatbot_placeholder": "Shkruaj një mesazh ...",
+  "chatbot_loading": "Duke përgatitur përgjigjen ...",
+  "chatbot_error": "Kërkesa dështoi. Provo përsëri.",
+  "chatbot_new_chat": "Bisedë e re",
+  "chatbot_close": "Mbyll",
+  "chatbot_send": "Dërgo",
+  "chatbot_subtitle": "Asistenti AI",
+  "chatbot_disclaimer": "Përgjigjet e AI mund të përmbajnë gabime.",
+  "chatbot_assistant_label": "Asistenti i NextJob"
 }
