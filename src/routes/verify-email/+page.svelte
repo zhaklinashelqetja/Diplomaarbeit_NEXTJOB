@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { API_URL } from '$lib/api.js';
+	import { localizedUrl } from '$lib/api.js';
 	import { loadCurrentUser } from '$lib/auth.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { ArrowLeft, ArrowUpRight, MailCheck, Mail, MapPin, LoaderCircle } from '@lucide/svelte';
@@ -36,7 +36,7 @@
 			}
 
 			try {
-				const res = await fetch(`${API_URL}/api/auth/verify`, {
+				const res = await fetch(localizedUrl('/api/auth/verify'), {
 					method: 'POST',
 					headers: {
 						'Content-Type': 'application/json'
@@ -49,7 +49,7 @@
 				if (cancelled) return;
 
 				if (!res.ok) {
-					message = data.error || 'verify_email_failed';
+					message = 'verify_email_failed';
 					return;
 				}
 
@@ -82,6 +82,8 @@
 </script>
 
 <svelte:head>
+        <meta name="referrer" content="no-referrer" />
+        <meta name="robots" content="noindex, nofollow" />
 	<title>{m.verify_email_page_title()} | NextJob</title>
 </svelte:head>
 

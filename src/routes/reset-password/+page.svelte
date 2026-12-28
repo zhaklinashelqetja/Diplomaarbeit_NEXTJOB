@@ -2,7 +2,7 @@
 <script>
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { API_URL } from '$lib/api.js';
+	import { localizedUrl } from '$lib/api.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { ArrowUpRight, ArrowRight, LockKeyhole, MapPin } from '@lucide/svelte';
 
@@ -27,6 +27,8 @@
 	async function resetPassword(e) {
 		e.preventDefault();
 
+                if (loading || success) return;
+
 		error = '';
 		success = '';
 
@@ -50,7 +52,7 @@
 		loading = true;
 
 		try {
-			const res = await fetch(`${API_URL}/api/auth/reset-password`, {
+			const res = await fetch(localizedUrl('/api/auth/reset-password'), {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json'
@@ -64,7 +66,7 @@
 			const data = await res.json();
 
 			if (!res.ok) {
-				error = data.error || 'reset_password_failed';
+				error = 'reset_password_failed';
 				return;
 			}
 
@@ -80,6 +82,8 @@
 </script>
 
 <svelte:head>
+        <meta name="referrer" content="no-referrer" />
+        <meta name="robots" content="noindex, nofollow" />
 	<title>{m.reset_password_page_title()} | NextJob</title>
 </svelte:head>
 

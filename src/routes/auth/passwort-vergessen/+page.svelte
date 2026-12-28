@@ -1,7 +1,7 @@
 
 <script>
 	import { resolve } from '$app/paths';
-	import { API_URL } from '$lib/api.js';
+	import { localizedUrl } from '$lib/api.js';
 	import * as m from '$lib/paraglide/messages.js';
 	import { ArrowLeft, ArrowUpRight, Mail, LockKeyhole, MapPin } from '@lucide/svelte';
 
@@ -22,12 +22,14 @@
 	async function forgotPassword(e) {
 		e.preventDefault();
 
+                if (loading) return;
+
 		error = '';
 		success = '';
 		loading = true;
 
 		try {
-			const res = await fetch(`${API_URL}/api/auth/forgot-password`, {
+			const res = await fetch(localizedUrl('/api/auth/forgot-password'), {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json'
@@ -38,7 +40,7 @@
 			const data = await res.json();
 
 			if (!res.ok) {
-				error = data.error || 'common_error';
+				error = 'common_error';
 				return;
 			}
 
