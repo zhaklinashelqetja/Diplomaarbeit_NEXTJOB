@@ -1,6 +1,7 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import { page } from '$app/state';
-    import { API_URL } from '$lib/api.js';
+    import { localizedUrl } from '$lib/api.js';
     import {
         MailMinus, CheckCircle,
         AlertCircle, ArrowUpRight
@@ -27,7 +28,7 @@
 
         try {
             const response = await fetch(
-                `${API_URL}/api/email/unsubscribe`,
+                localizedUrl('/api/email/unsubscribe'),
                 {
                     method: 'POST',
                     headers: {
@@ -41,7 +42,7 @@
             );
 
             if (response.status === 404) {
-                error = 'Dieser Abmeldelink ist ungültig.';
+                error = m.unsubscribe_page_invalid_token();
                 return;
             }
 
@@ -52,7 +53,7 @@
             success = true;
 
         } catch (e) {
-            error = 'Die Abmeldung ist fehlgeschlagen. Bitte versuche es erneut.';
+            error = m.unsubscribe_page_error();
             console.error(e);
         } finally {
             loading = false;
@@ -61,7 +62,7 @@
 </script>
 
 <svelte:head>
-    <title>E-Mails abbestellen | NextJob</title>
+    <title>{m.unsubscribe_page_title()} | NextJob</title>
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
@@ -74,24 +75,23 @@
                 <CheckCircle size={34} strokeWidth={1.6} />
             </div>
 
-            <span class="eyebrow">NEXTJOB / EMAIL PREFERENCES</span>
+            <span class="eyebrow">NEXTJOB / {m.unsubscribe_page_preferences()}</span>
 
-            <h1>Erfolgreich abgemeldet</h1>
+            <h1>{m.unsubscribe_page_success()}</h1>
 
             <p class="description">
                 {selection === 'all'
-                    ? 'Du hast alle optionalen E-Mails abbestellt.'
-                    : 'Du hast den Newsletter erfolgreich abbestellt.'}
+                    ? m.unsubscribe_page_success_all()
+                    : m.unsubscribe_page_success_newsletter()}
             </p>
 
             <p class="note">
-                Du kannst deine Auswahl jederzeit
-                in deinen Einstellungen ändern.
+                {m.unsubscribe_page_settings_note()}
             </p>
 
             <a href="/einstellungen/benachrichtigungen"
                class="primary-button">
-                Zu den Einstellungen
+                {m.unsubscribe_page_go_settings()}
                 <ArrowUpRight size={18} />
             </a>
 
@@ -100,15 +100,14 @@
                 <AlertCircle size={34} strokeWidth={1.6} />
             </div>
 
-            <h1>Ungültiger Link</h1>
+            <h1>{m.unsubscribe_page_invalid_title()}</h1>
 
             <p class="description">
-                Dieser Abmeldelink ist ungültig oder unvollständig.
-                Bitte verwende den Link aus deiner E-Mail.
+                {m.unsubscribe_page_invalid_description()}
             </p>
 
             <a href="/" class="primary-button">
-                Zur Startseite
+                {m.unsubscribe_page_home()}
             </a>
 
         {:else}
@@ -116,17 +115,16 @@
                 <MailMinus size={34} strokeWidth={1.6} />
             </div>
 
-            <span class="eyebrow">NEXTJOB / EMAIL PREFERENCES</span>
+            <span class="eyebrow">NEXTJOB / {m.unsubscribe_page_preferences()}</span>
 
-            <h1>E-Mails abbestellen</h1>
+            <h1>{m.unsubscribe_page_title()}</h1>
 
             <p class="description">
-                Du entscheidest, welche E-Mails du
-                weiterhin von NextJob erhalten möchtest.
+                {m.unsubscribe_page_description()}
             </p>
 
             <fieldset disabled={loading}>
-                <legend>Abmeldeoption auswählen</legend>
+                <legend>{m.unsubscribe_page_select_option()}</legend>
 
                 <label class="option"
                        class:selected={selection === 'newsletter'}>
@@ -136,7 +134,7 @@
                         value="newsletter"
                         bind:group={selection}
                     />
-                    <span>Nur Newsletter abbestellen</span>
+                    <span>{m.unsubscribe_page_newsletter_only()}</span>
                 </label>
 
                 <label class="option"
@@ -147,7 +145,7 @@
                         value="all"
                         bind:group={selection}
                     />
-                    <span>Alle optionalen E-Mails abbestellen</span>
+                    <span>{m.unsubscribe_page_all_optional()}</span>
                 </label>
             </fieldset>
 
@@ -162,13 +160,12 @@
                 disabled={loading}
             >
                 {loading
-                    ? 'Wird verarbeitet...'
-                    : 'Abmeldung bestätigen'}
+                    ? m.unsubscribe_page_processing()
+                    : m.unsubscribe_page_confirm()}
             </button>
 
             <p class="note">
-                Sicherheitsrelevante E-Mails bleiben
-                weiterhin verfügbar.
+                {m.unsubscribe_page_security_note()}
             </p>
         {/if}
 
