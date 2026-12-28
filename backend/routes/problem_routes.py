@@ -6,6 +6,7 @@ from routes.analysis_routes import analyze_and_store
 from routes.user_routes import save_image
 from translations import localize_row, localize_rows
 from translation_service import translate_text
+from email_notifications import notify_safely
 
 bp = Blueprint("problems", __name__, url_prefix="/api/problems")
 
@@ -186,6 +187,7 @@ def cancel_problem(problem_id):
         return jsonify({"error": "Problem already finished"}), 400
     execute("UPDATE problems SET status='cancelled' WHERE problem_id=%s",
             (problem_id,))
+    notify_safely(p["assigned_worker_id"], "job_update")
     return jsonify({"cancelled": problem_id})
 
 
@@ -237,6 +239,13 @@ def make_offer(problem_id):
         "WHERE offer_id=%s AND message <=> %s",
         (translate_text(d.get("message")),
          offer["offer_id"], d.get("message")))
+    customer = fetch_one(
+        "SELECT customer_id FROM problems WHERE problem_id=%s",
+        (problem_id,),
+    )
+    if customer:
+        notify_safely(customer["customer_id"], "new_offer")
+
     return jsonify({"offer_id": offer["offer_id"]}), 201
 
 
@@ -255,16 +264,24 @@ def start_problem(problem_id):
         return jsonify({"error": "Job is not in assigned state"}), 400
     execute("UPDATE problems SET status='in_progress' WHERE problem_id=%s",
             (problem_id,))
+    recipient = (
+        p["assigned_worker_id"]
+        if g.user["user_id"] == p["customer_id"]
+        else p["customer_id"]
+    )
+    notify_safely(recipient, "job_update")
+
     return jsonify({"status": "in_progress"})
 
 
 @bp.put("/<int:problem_id>/complete")
 @login_required
 def complete_problem(problem_id):
-    _, err = owned_problem_or_404(problem_id)
+    p, err = owned_problem_or_404(problem_id)
     if err:
         return err
     call_proc("sp_complete_problem", (problem_id,))
+    notify_safely(p["assigned_worker_id"], "job_update")
     return jsonify({"status": "completed"})
 
 

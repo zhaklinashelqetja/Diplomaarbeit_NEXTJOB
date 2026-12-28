@@ -4,6 +4,7 @@ from auth import admin_required, login_required, verified_required, worker_requi
 from db import call_proc, execute, fetch_all, fetch_one
 from routes.user_routes import save_image
 from translations import localize_rows
+from email_notifications import notify_safely
 
 bp = Blueprint("misc", __name__, url_prefix="/api")
 
@@ -34,7 +35,7 @@ def neighborhoods():
 @login_required
 def accept_offer(offer_id):
     row = fetch_one(
-        "SELECT p.customer_id FROM offers o "
+        "SELECT p.customer_id, o.worker_id, o.problem_id FROM offers o "
         "JOIN problems p ON p.problem_id = o.problem_id "
         "WHERE o.offer_id=%s", (offer_id,))
     if row is None:
@@ -42,7 +43,24 @@ def accept_offer(offer_id):
     if row["customer_id"] != g.user["user_id"]:
         return jsonify({"error": "Only the problem owner can accept"}), 403
     # sp_accept_offer assigns the worker + rejects all other offers
+    pending_offers = fetch_all(
+        "SELECT offer_id, worker_id FROM offers "
+        "WHERE problem_id=%s AND offer_id<>%s AND status='pending'",
+        (row["problem_id"], offer_id),
+    )
+
     call_proc("sp_accept_offer", (offer_id,))
+
+    notify_safely(row["worker_id"], "offer_accepted")
+
+    for offer in pending_offers:
+        updated = fetch_one(
+            "SELECT status FROM offers WHERE offer_id=%s",
+            (offer["offer_id"],),
+        )
+        if updated and updated["status"] == "rejected":
+            notify_safely(offer["worker_id"], "offer_rejected")
+
     return jsonify({"accepted": offer_id})
 
 

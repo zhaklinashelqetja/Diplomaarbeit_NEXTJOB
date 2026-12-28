@@ -1,5 +1,7 @@
 """NextJob - localized notification email preparation."""
 
+import os
+
 from flask import current_app, render_template
 
 from email_content import get_email_content
@@ -131,3 +133,25 @@ def send_notification_email(user_id, event, action_path):
     )
 
     return True
+
+
+def notify_safely(user_id, event, action_path="/benachrichtigungen"):
+    """Email failures must not interrupt successful job operations."""
+
+    if os.getenv(
+        "ENABLE_NOTIFICATION_EMAILS", "false"
+    ).lower() != "true":
+        return False
+
+    if not user_id:
+        return False
+
+    try:
+        return send_notification_email(
+            user_id, event, action_path
+        )
+    except Exception:
+        current_app.logger.exception(
+            "Notification email failed: %s", event
+        )
+        return False
