@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import { onMount } from 'svelte';
     import { currentUser } from '$lib/auth.js';
     import {
@@ -24,32 +25,32 @@
     let error = $state('');
     let success = $state('');
 
-    const options = [
+    const options = $derived([
         {
             key: 'notify_offers',
-            title: 'Angebote',
-            description: 'Neue Angebote und Änderungen des Angebotsstatus',
+            title: m.notification_settings_offers(),
+            description: m.notification_settings_offers_description(),
             icon: BriefcaseBusiness
         },
         {
             key: 'notify_jobs',
-            title: 'Aufträge',
-            description: 'Passende Aufträge und wichtige Auftragsaktualisierungen',
+            title: m.notification_settings_jobs(),
+            description: m.notification_settings_jobs_description(),
             icon: Bell
         },
         {
             key: 'notify_messages',
-            title: 'Chatnachrichten',
-            description: 'E-Mail-Benachrichtigungen zu Chatnachrichten',
+            title: m.notification_settings_messages(),
+            description: m.notification_settings_messages_description(),
             icon: MessageCircle
         },
         {
             key: 'newsletter',
-            title: 'Neuigkeiten und Empfehlungen',
-            description: 'Neuigkeiten und Updates von NextJob',
+            title: m.notification_settings_newsletter(),
+            description: m.notification_settings_newsletter_description(),
             icon: Mail
         }
-    ];
+    ]);
 
     let hasChanges = $derived(
         preferences !== null &&
@@ -99,7 +100,7 @@
             original = { ...preferences };
 
         } catch (e) {
-            error = 'Einstellungen konnten nicht geladen werden.';
+            error = m.notification_settings_load_error();
             console.error(e);
         } finally {
             loading = false;
@@ -168,10 +169,10 @@
             );
 
             original = { ...preferences };
-            success = 'Deine Einstellungen wurden gespeichert.';
+            success = m.notification_settings_saved();
 
         } catch (e) {
-            error = 'Speichern fehlgeschlagen. Bitte versuche es erneut.';
+            error = m.notification_settings_save_error();
             console.error(e);
         } finally {
             saving = false;
@@ -202,7 +203,7 @@
 
         if ($desktopEnabled) {
             disableDesktopNotifications(userId);
-            desktopFeedback = 'Desktop-Benachrichtigungen deaktiviert.';
+            desktopFeedback = m.notification_settings_desktop_disabled();
             return;
         }
 
@@ -212,8 +213,8 @@
             const enabled = await enableDesktopNotifications(userId);
 
             desktopFeedback = enabled
-                ? 'Desktop-Benachrichtigungen aktiviert.'
-                : 'Bitte erlaube Benachrichtigungen in deinem Browser.';
+                ? m.notification_settings_desktop_enabled()
+                : m.notification_settings_permission();
         } finally {
             requestingPermission = false;
         }
@@ -227,34 +228,33 @@
         const shown = showDesktopNotification(
             userId,
             'NextJob',
-            'Deine Desktop-Benachrichtigungen funktionieren!',
+            m.notification_settings_test_message(),
             'nextjob-test',
             () => {}
         );
 
         desktopFeedback = shown
-            ? 'Testbenachrichtigung gesendet.'
-            : 'Benachrichtigung konnte nicht angezeigt werden.';
+            ? m.notification_settings_test_success()
+            : m.notification_settings_test_failed();
     }
 
 </script>
 
 <svelte:head>
-    <title>Benachrichtigungen | NextJob</title>
+    <title>{m.nav_notifications()} | NextJob</title>
 </svelte:head>
 
 <div class="notification-settings">
     <header>
-        <h2>Benachrichtigungen</h2>
+        <h2>{m.nav_notifications()}</h2>
         <p>
-            Entscheide selbst, welche Benachrichtigungen du
-            von NextJob erhalten möchtest.
+            {m.notification_settings_description()}
         </p>
     </header>
 
 
     <section class="desktop-section">
-        <h3 class="section-title">Desktop-Benachrichtigungen</h3>
+        <h3 class="section-title">{m.notification_settings_desktop_title()}</h3>
 
         <div class="preference-row">
             <div class="preference-icon">
@@ -262,10 +262,9 @@
             </div>
 
             <div class="preference-text">
-                <h3 id="desktop-label">Systembenachrichtigungen</h3>
+                <h3 id="desktop-label">{m.notification_settings_system_title()}</h3>
                 <p>
-                    Erhalte neue NextJob-Benachrichtigungen
-                    direkt auf deinem Gerät.
+                    {m.notification_settings_system_description()}
                 </p>
             </div>
 
@@ -290,12 +289,11 @@
 
         {#if $notificationPermission === 'unsupported'}
             <p class="desktop-feedback">
-                Dein Browser unterstützt diese Funktion nicht.
+                {m.notification_settings_unsupported()}
             </p>
         {:else if $notificationPermission === 'denied'}
             <p class="desktop-feedback">
-                Benachrichtigungen sind blockiert.
-                Bitte ändere die Berechtigung in deinen Browsereinstellungen.
+                {m.notification_settings_blocked()}
             </p>
         {/if}
 
@@ -306,7 +304,7 @@
                 onclick={testDesktop}
             >
                 <BellRing size={17} />
-                Testbenachrichtigung senden
+                {m.notification_settings_test_button()}
             </button>
         {/if}
 
@@ -317,15 +315,14 @@
         {/if}
 
         <p class="desktop-hint">
-            NextJob muss geöffnet bleiben, damit du neue
-            Desktop-Benachrichtigungen erhalten kannst.
+            {m.notification_settings_desktop_hint()}
         </p>
     </section>
 
-    <h3 class="section-title">E-Mail-Benachrichtigungen</h3>
+    <h3 class="section-title">{m.notification_settings_email_title()}</h3>
 
     {#if loading}
-        <p class="notice">Einstellungen werden geladen...</p>
+        <p class="notice">{m.notification_settings_loading()}</p>
 
     {:else if preferences}
         <div class="preferences">
@@ -361,9 +358,7 @@
         <div class="security-note">
             <ShieldCheck size={22} strokeWidth={1.7} />
             <p>
-                Sicherheitsrelevante E-Mails, wie
-                E-Mail-Verifizierung und Passwort-Zurücksetzung,
-                bleiben weiterhin verfügbar.
+                {m.notification_settings_security_note()}
             </p>
         </div>
 
@@ -381,8 +376,8 @@
             onclick={savePreferences}
         >
             {saving
-                ? 'Wird gespeichert...'
-                : 'Einstellungen speichern'}
+                ? m.notification_settings_saving()
+                : m.notification_settings_save()}
         </button>
 
     {:else}
@@ -390,7 +385,7 @@
             class="save-button"
             onclick={loadPreferences}
         >
-            Erneut versuchen
+            {m.notification_settings_retry()}
         </button>
     {/if}
 
