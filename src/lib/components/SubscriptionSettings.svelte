@@ -1,4 +1,6 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
+    import { getLocale } from '$lib/paraglide/runtime.js';
     let { embedded = false } = $props();
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
@@ -76,12 +78,12 @@
             }
 
             if (response.status === 403) {
-                actionError = 'Bitte verifiziere zuerst deine E-Mail-Adresse.';
+                actionError = m.subscription_verify_email();
                 return;
             }
 
             if (response.status === 409) {
-                actionError = 'Du besitzt diesen Plan bereits.';
+                actionError = m.subscription_already_owned();
                 return;
             }
 
@@ -92,15 +94,15 @@
             membership = await response.json();
 
             success = upgrading
-                ? 'Deine Premium-Anfrage wurde gespeichert.'
+                ? m.subscription_request_saved()
                 : action === 'withdraw'
-                    ? 'Deine Anfrage wurde zurückgezogen.'
-                    : 'Dein Abonnement wurde gekündigt.';
+                    ? m.subscription_request_withdrawn()
+                    : m.subscription_cancelled();
 
             confirmationDialog?.close();
 
         } catch (e) {
-            actionError = 'Die Änderung konnte nicht bestätigt werden. Bitte aktualisiere deinen Abonnementstatus.';
+            actionError = m.subscription_action_error();
             console.error(e);
         } finally {
             submitting = false;
@@ -140,15 +142,23 @@
             membership = await membershipResponse.json();
 
         } catch (e) {
-            error = 'Abonnements konnten nicht geladen werden.';
+            error = m.subscription_load_error();
             console.error(e);
         } finally {
             loading = false;
         }
     }
 
+    function formattingLocale() {
+        return {
+            de: 'de-DE',
+            sq: 'sq-AL',
+            en: 'en-GB'
+        }[getLocale()] ?? 'de-DE';
+    }
+
     function formatPrice(price) {
-        return new Intl.NumberFormat('de-DE').format(price);
+        return new Intl.NumberFormat(formattingLocale()).format(price);
     }
 
     function formatDate(value) {
@@ -156,7 +166,7 @@
         const date = new Date(value);
         return Number.isNaN(date.getTime())
             ? value
-            : date.toLocaleDateString('de-DE');
+            : date.toLocaleDateString(formattingLocale());
     }
 
     async function refreshMembership() {
@@ -206,12 +216,12 @@
                 previousPlan !== 'premium' &&
                 data.plan.code === 'premium'
             ) {
-                success = 'Dein Premium-Abonnement wurde aktiviert!';
+                success = m.subscription_activated();
             } else if (
                 previousPlan === 'premium' &&
                 data.plan.code === 'basic'
             ) {
-                success = 'Dein Premium-Abonnement ist abgelaufen.';
+                success = m.subscription_expired();
             }
 
         } catch (e) {
@@ -249,29 +259,29 @@
 </script>
 
 <svelte:head>
-    <title>Abonnement | NextJob</title>
+    <title>{m.settings_subscription()} | NextJob</title>
 </svelte:head>
 
 <section class="subscription-page" class:embedded>
     <header class="page-header">
         <div>
-            <span class="eyebrow">NEXTJOB / MEMBERSHIP</span>
-            <h1>Dein Abonnement</h1>
-            <p>Wähle den Plan, der zu dir passt.</p>
+            <span class="eyebrow">NEXTJOB / {m.subscription_membership()}</span>
+            <h1>{m.subscription_your_plan()}</h1>
+            <p>{m.subscription_description()}</p>
         </div>
 
         <button
             class="refresh-button"
             onclick={loadSubscription}
             disabled={loading}
-            aria-label="Aktualisieren"
+            aria-label={m.subscription_refresh()}
         >
             <RefreshCw size={20} />
         </button>
     </header>
 
     {#if loading}
-        <p class="notice">Abonnements werden geladen...</p>
+        <p class="notice">{m.subscription_loading()}</p>
     {:else if error}
         <p class="error" role="alert">{error}</p>
     {:else if membership}
@@ -280,19 +290,19 @@
             <ShieldCheck size={30} strokeWidth={1.5} />
 
             <div>
-                <small>DEIN AKTUELLER PLAN</small>
+                <small>{m.subscription_current_heading()}</small>
                 <h3>{membership.plan?.name_localized
                     ?? membership.plan?.name}</h3>
 
                 {#if membership.subscription?.ends_at}
                     <p>
-                        Gültig bis:
+                        {m.subscription_valid_until()}
                         {formatDate(membership.subscription.ends_at)}
                     </p>
                 {/if}
 
                 {#if membership.subscription?.status === 'canceled'}
-                    <p>Gekündigt – gültig bis zum Laufzeitende.</p>
+                    <p>{m.subscription_cancelled_notice()}</p>
                 {/if}
             </div>
         </div>
@@ -302,13 +312,13 @@
                 <Clock size={20} />
                 <div class="pending-content">
                     <span>
-                        Deine Premium-Anfrage wartet auf Aktivierung.
+                        {m.subscription_pending_notice()}
                     </span>
                     <button
                         class="text-button"
                         onclick={() => openConfirmation('withdraw')}
                     >
-                        Anfrage zurückziehen
+                        {m.subscription_withdraw()}
                     </button>
                 </div>
             </div>
@@ -336,10 +346,10 @@
 
                     <p class="billing">
                         {plan.billing_period === 'month'
-                            ? 'Pro Monat'
+                            ? m.subscription_per_month()
                             : plan.billing_period === 'year'
-                                ? 'Pro Jahr'
-                                : 'Kostenlos'}
+                                ? m.subscription_per_year()
+                                : m.subscription_free()}
                     </p>
 
                     <div class="description">
@@ -354,11 +364,11 @@
                         {#if membership.plan?.code === plan.code}
                             <span class="current-label">
                                 <Check size={17} />
-                                Aktueller Plan
+                                {m.subscription_current_plan()}
                             </span>
                         {:else if membership.pending?.plan_code === plan.code}
                             <span class="current-label">
-                                Aktivierung ausstehend
+                                {m.subscription_pending()}
                             </span>
                         {:else}
                             <button
@@ -375,8 +385,8 @@
                                 )}
                             >
                                 {plan.code === 'premium'
-                                    ? 'Premium beantragen'
-                                    : 'Zu Basic wechseln'}
+                                    ? m.subscription_request_premium()
+                                    : m.subscription_switch_basic()}
                             </button>
                         {/if}
                     </div>
@@ -392,8 +402,7 @@
         {/if}
 
         <p class="footnote">
-            Premium wird erst nach bestätigter Zahlung aktiviert.
-            Die Online-Zahlung ist noch nicht verfügbar.
+            {m.subscription_payment_note()}
         </p>
     {/if}
     <dialog
@@ -417,7 +426,7 @@
                 class="close-button"
                 onclick={closeConfirmation}
                 disabled={submitting}
-                aria-label="Schließen"
+                aria-label={m.subscription_close()}
             >
                 <X size={22} />
             </button>
@@ -425,53 +434,48 @@
 
         <h2 id="confirmation-title">
             {action === 'upgrade'
-                ? 'Premium beantragen'
+                ? m.subscription_request_premium()
                 : action === 'withdraw'
-                    ? 'Anfrage zurückziehen'
-                    : 'Abonnement kündigen'}
+                    ? m.subscription_withdraw()
+                    : m.subscription_cancel()}
         </h2>
 
         {#if action === 'upgrade'}
             <p>
-                Mit Premium erhältst du Zugang zu
-                zusätzlichen Funktionen von NextJob.
+                {m.subscription_premium_description()}
             </p>
 
             {#if selectedPlan}
                 <div class="order-summary">
-                    <span>Premium</span>
+                    <span>{selectedPlan.name_localized ?? selectedPlan.name}</span>
                     <strong>
                         {formatPrice(selectedPlan.price_lek)} ALL
                     </strong>
                     <small>
                         {selectedPlan.billing_period === 'year'
-                            ? 'Pro Jahr'
-                            : 'Pro Monat'}
+                            ? m.subscription_per_year()
+                            : m.subscription_per_month()}
                     </small>
                 </div>
             {/if}
 
             <p>
-                Dein Premium-Abonnement wird erst nach
-                erfolgreicher Zahlungsbestätigung aktiviert.
+                {m.subscription_activation_note()}
             </p>
 
         {:else if action === 'withdraw'}
             <p>
-                Möchtest du deine ausstehende
-                Premium-Anfrage zurückziehen?
+                {m.subscription_withdraw_question()}
             </p>
 
         {:else}
             <p>
-                Möchtest du dein Premium-Abonnement kündigen?
-                Dein bezahlter Zugang bleibt bis zum
-                Ende der Laufzeit bestehen.
+                {m.subscription_cancel_question()}
             </p>
 
             {#if membership?.subscription?.ends_at}
                 <div class="order-summary">
-                    <span>Premium verfügbar bis</span>
+                    <span>{m.subscription_premium_until()}</span>
                     <strong>
                         {formatDate(membership.subscription.ends_at)}
                     </strong>
@@ -483,8 +487,7 @@
             <div class="availability-notice">
                 <AlertCircle size={18} />
                 <span>
-                    Es wird zunächst nur eine Premium-Anfrage erstellt.
-                    Es erfolgt noch keine Abbuchung.
+                    {m.subscription_no_charge()}
                 </span>
             </div>
         {/if}
@@ -500,7 +503,7 @@
                 disabled={submitting}
                 autofocus
             >
-                Abbrechen
+                {m.subscription_abort()}
             </button>
 
             <button
@@ -509,12 +512,12 @@
                 disabled={submitting}
             >
                 {submitting
-                    ? 'Wird verarbeitet...'
+                    ? m.subscription_processing()
                     : action === 'upgrade'
-                        ? 'Premium beantragen'
+                        ? m.subscription_request_premium()
                         : action === 'withdraw'
-                            ? 'Anfrage zurückziehen'
-                            : 'Kündigung bestätigen'}
+                            ? m.subscription_withdraw()
+                            : m.subscription_confirm_cancel()}
             </button>
         </div>
     </dialog>
