@@ -3,6 +3,8 @@
 from flask import current_app, render_template
 
 from email_content import get_email_content
+from db import fetch_one
+from mailer import send_mail
 from subscriptions import (
     can_email,
     get_email_preferences,
@@ -87,3 +89,45 @@ def prepare_notification_email(
         "body": plain_text,
         "html": html,
     }
+
+
+def send_notification_email(user_id, event, action_path):
+    """Prepare and queue an optional notification email."""
+
+    if event not in EVENT_KINDS:
+        raise ValueError("Unsupported email event")
+
+    user = fetch_one(
+        "SELECT email, first_name FROM users WHERE user_id=%s",
+        (user_id,),
+    )
+
+    if not user:
+        return False
+
+    if not can_email(user_id, EVENT_KINDS[event]):
+        return False
+
+    preferences = get_email_preferences(user_id)
+
+    language = preferences.get("preferred_language", "de")
+
+    email = prepare_notification_email(
+        user_id=user_id,
+        event=event,
+        language=language,
+        first_name=user["first_name"],
+        action_path=action_path,
+    )
+
+    if email is None:
+        return False
+
+    send_mail(
+        user["email"],
+        email["subject"],
+        email["body"],
+        html=email["html"],
+    )
+
+    return True
