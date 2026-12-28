@@ -51,7 +51,12 @@ export default defineConfig({
             },
 
             workbox: {
-                globPatterns: ['**/*.{js,css,html,png,svg,ico}']
+                globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+
+                // Exclude oversized images from the offline precache.
+                globIgnores: ['**/images/architekt.png'],
+
+                maximumFileSizeToCacheInBytes: 2 * 1024 * 1024
             }
         })
     ]
