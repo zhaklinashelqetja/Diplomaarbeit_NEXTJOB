@@ -1006,5 +1006,17 @@
   "chatbot_send": "Senden",
   "chatbot_subtitle": "KI-Assistent",
   "chatbot_disclaimer": "KI-Antworten können Fehler enthalten.",
-  "chatbot_assistant_label": "NextJob-Assistent"
+  "chatbot_assistant_label": "NextJob-Assistent",
+  "notifications_page_load_error": "Benachrichtigungen konnten nicht geladen werden.",
+  "notifications_page_save_error": "Änderung konnte nicht gespeichert werden.",
+  "notifications_page_updates": "NEUIGKEITEN",
+  "notifications_page_description": "Hier findest du deine aktuellen Neuigkeiten.",
+  "notifications_page_refresh": "Aktualisieren",
+  "notifications_page_all": "Alle",
+  "notifications_page_unread": "Ungelesen",
+  "notifications_page_mark_all": "Alle als gelesen markieren",
+  "notifications_page_loading": "Benachrichtigungen werden geladen...",
+  "notifications_page_empty": "Keine Benachrichtigungen",
+  "notifications_page_up_to_date": "Du bist auf dem neuesten Stand.",
+  "notifications_page_mark_read": "Als gelesen markieren"
 }

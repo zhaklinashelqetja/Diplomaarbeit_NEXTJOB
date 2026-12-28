@@ -1006,5 +1006,17 @@
   "chatbot_send": "Dërgo",
   "chatbot_subtitle": "Asistenti AI",
   "chatbot_disclaimer": "Përgjigjet e AI mund të përmbajnë gabime.",
-  "chatbot_assistant_label": "Asistenti i NextJob"
+  "chatbot_assistant_label": "Asistenti i NextJob",
+  "notifications_page_load_error": "Njoftimet nuk mund të ngarkoheshin.",
+  "notifications_page_save_error": "Ndryshimi nuk mund të ruhej.",
+  "notifications_page_updates": "TË REJAT",
+  "notifications_page_description": "Këtu mund të gjesh njoftimet e tua më të fundit.",
+  "notifications_page_refresh": "Përditëso",
+  "notifications_page_all": "Të gjitha",
+  "notifications_page_unread": "Të palexuara",
+  "notifications_page_mark_all": "Shëno të gjitha si të lexuara",
+  "notifications_page_loading": "Njoftimet po ngarkohen...",
+  "notifications_page_empty": "Nuk ka njoftime",
+  "notifications_page_up_to_date": "Je i përditësuar me të gjitha njoftimet.",
+  "notifications_page_mark_read": "Shëno si të lexuar"
 }

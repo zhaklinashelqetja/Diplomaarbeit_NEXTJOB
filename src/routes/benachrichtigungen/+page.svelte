@@ -1,7 +1,9 @@
 <script>
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { API_URL } from '$lib/api.js';
+    import { API_URL, localizedUrl } from '$lib/api.js';
+    import * as m from '$lib/paraglide/messages.js';
+    import { getLocale } from '$lib/paraglide/runtime.js';
     import { Bell, CheckCheck, RefreshCw } from '@lucide/svelte';
 
     let notifications = $state([]);
@@ -41,7 +43,7 @@
             }
 
             const response = await fetch(
-                `${API_URL}/api/notifications`,
+                localizedUrl('/api/notifications'),
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -62,7 +64,7 @@
             }
         } catch (e) {
             if (active && !background) {
-                error = 'Benachrichtigungen konnten nicht geladen werden.';
+                error = m.notifications_page_load_error();
             }
 
             console.error(e);
@@ -86,7 +88,7 @@
             }
 
             const response = await fetch(
-                `${API_URL}/api/notifications/read`,
+                localizedUrl('/api/notifications/read'),
                 {
                     method: 'PUT',
                     headers: {
@@ -107,7 +109,7 @@
 
             await loadNotifications();
         } catch (e) {
-            error = 'Änderung konnte nicht gespeichert werden.';
+            error = m.notifications_page_save_error();
             console.error(e);
         } finally {
             saving = false;
@@ -133,7 +135,13 @@
 
         return Number.isNaN(date.getTime())
             ? value
-            : date.toLocaleString('de-DE');
+            : date.toLocaleString(
+                {
+                    de: 'de-DE',
+                    sq: 'sq-AL',
+                    en: 'en-GB'
+                }[getLocale()] ?? 'de-DE'
+            );
     }
 
     onMount(() => {
@@ -177,22 +185,22 @@
 </script>
 
 <svelte:head>
-    <title>Benachrichtigungen | NextJob</title>
+    <title>{m.nav_notifications()} | NextJob</title>
 </svelte:head>
 
 <main class="notifications-page">
     <header class="page-header">
         <div>
-            <span class="eyebrow">NEXTJOB / UPDATES</span>
-            <h1>Benachrichtigungen</h1>
-            <p>Hier findest du deine aktuellen Neuigkeiten.</p>
+            <span class="eyebrow">NEXTJOB / {m.notifications_page_updates()}</span>
+            <h1>{m.nav_notifications()}</h1>
+            <p>{m.notifications_page_description()}</p>
         </div>
 
         <button
             class="refresh-button"
             onclick={() => loadNotifications()}
             disabled={loading || saving}
-            aria-label="Aktualisieren"
+            aria-label={m.notifications_page_refresh()}
         >
             <RefreshCw size={20} />
         </button>
@@ -204,14 +212,14 @@
                 class:active={!onlyUnread}
                 onclick={() => onlyUnread = false}
             >
-                Alle
+                {m.notifications_page_all()}
             </button>
 
             <button
                 class:active={onlyUnread}
                 onclick={() => onlyUnread = true}
             >
-                Ungelesen ({unreadCount})
+                {m.notifications_page_unread()} ({unreadCount})
             </button>
         </div>
 
@@ -221,7 +229,7 @@
             disabled={saving || loading || unreadCount === 0}
         >
             <CheckCheck size={18} />
-            Alle als gelesen markieren
+            {m.notifications_page_mark_all()}
         </button>
     </div>
 
@@ -231,13 +239,13 @@
 
     {#if loading}
         <div class="empty-state">
-            Benachrichtigungen werden geladen...
+            {m.notifications_page_loading()}
         </div>
     {:else if !error && visibleNotifications.length === 0}
         <div class="empty-state">
             <Bell size={38} strokeWidth={1.4} />
-            <h2>Keine Benachrichtigungen</h2>
-            <p>Du bist auf dem neuesten Stand.</p>
+            <h2>{m.notifications_page_empty()}</h2>
+            <p>{m.notifications_page_up_to_date()}</p>
         </div>
     {:else}
         <div class="notification-list">
@@ -281,8 +289,8 @@
                             class="read-button"
                             onclick={() => markRead([notification.notification_id])}
                             disabled={saving}
-                            aria-label="Als gelesen markieren"
-                            title="Als gelesen markieren"
+                            aria-label={m.notifications_page_mark_read()}
+                            title={m.notifications_page_mark_read()}
                         >
                             <CheckCheck size={19} />
                         </button>
