@@ -471,8 +471,11 @@ def chat():
     if not question:
         return jsonify({"error": "message is required"}), 400
     if len(question) > MAX_QUESTION_LEN:
-        return jsonify({"error": f"Pyetja është shumë e gjatë "
-                                 f"(max {MAX_QUESTION_LEN} shkronja)."}), 400
+        return jsonify({"error": {
+            "de": "Deine Frage darf höchstens {limit} Zeichen lang sein.",
+            "sq": "Pyetja mund të ketë deri në {limit} karaktere.",
+            "en": "Your question can be up to {limit} characters long."
+        }[get_locale()].format(limit=MAX_QUESTION_LEN)}), 400
     if "GROQ_API_KEY" not in os.environ:
         return jsonify({"error": "GROQ_API_KEY missing on server"}), 500
 
@@ -484,7 +487,11 @@ def chat():
                          fetch_all("SELECT name FROM neighborhoods ORDER BY name")]
         ex = extract(question, categories, neighborhoods)
         if ex is None:
-            reply = "Më fal, s'e kuptova pyetjen. Provo ta formulosh ndryshe."
+            reply = {
+                "de": "Ich habe deine Frage nicht verstanden. Kannst du sie anders formulieren?",
+                "sq": "Nuk e kuptova pyetjen. Mund ta formulosh ndryshe?",
+                "en": "I didn’t understand your question. Could you rephrase it?"
+            }[get_locale()]
         else:
             current_app.logger.warning(
                 "CHAT user_id=%s intents=%s category=%s neighborhood=%s "
@@ -497,8 +504,11 @@ def chat():
                     "en": "I only answer questions about NextJob."
                 }[get_locale()]
             else:
-                reply = answer(question, gather(ex, user)).strip() or \
-                    "Më fal, s'munda ta formuloj përgjigjen. Provo përsëri."
+                reply = answer(question, gather(ex, user)).strip() or {
+                    "de": "Ich konnte keine Antwort formulieren. Bitte versuche es erneut.",
+                    "sq": "Nuk arrita të formuloj një përgjigje. Provo përsëri.",
+                    "en": "I couldn’t generate an answer. Please try again."
+                }[get_locale()]
 
         conversation_id = log_exchange(user["user_id"],
                                        d.get("conversation_id"), question, reply)
