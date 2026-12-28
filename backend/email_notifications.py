@@ -69,7 +69,7 @@ def prepare_notification_email(
         **context,
     )
 
-    plain_text = "\\n\\n".join([
+    plain_text = "\n\n".join([
         content["greeting"],
         content["message"],
         content["action_label"] + ": " + context["action_url"],
