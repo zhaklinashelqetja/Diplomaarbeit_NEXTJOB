@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import { isOnline } from '$lib/pwa.js';
     import { WifiOff } from '@lucide/svelte';
     import { slide } from 'svelte/transition';
@@ -10,10 +11,9 @@
             <WifiOff size={22} strokeWidth={1.7} />
 
             <div>
-                <strong>Keine Verbindung zu NextJob</strong>
+                <strong>{m.pwa_offline_title()}</strong>
                 <p>
-                    NextJob ist momentan nicht erreichbar.
-                    Bitte überprüfe deine Internetverbindung.
+                    {m.pwa_offline_description()}
                 </p>
             </div>
         </div>

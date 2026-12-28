@@ -1,4 +1,5 @@
 <script>
+    import * as m from '$lib/paraglide/messages.js';
     import {
         installPrompt,
         isInstalled
@@ -12,12 +13,12 @@
     let installing = $state(false);
     let message = $state('');
 
-    const benefits = [
-        { icon: Zap, text: 'Schneller Zugriff' },
-        { icon: Smartphone, text: 'Eigenes App-Symbol' },
-        { icon: Maximize, text: 'Eigenständiges App-Fenster' },
-        { icon: RefreshCw, text: 'Automatische Aktualisierungen' }
-    ];
+    const benefits = $derived([
+        { icon: Zap, text: m.pwa_benefit_access() },
+        { icon: Smartphone, text: m.pwa_benefit_icon() },
+        { icon: Maximize, text: m.pwa_benefit_window() },
+        { icon: RefreshCw, text: m.pwa_benefit_updates() }
+    ]);
 
     async function install() {
         const prompt = $installPrompt;
@@ -33,12 +34,12 @@
             const result = await prompt.userChoice;
 
             if (result.outcome === 'accepted') {
-                message = 'Installation wurde bestätigt.';
+                message = m.pwa_install_accepted();
             } else {
-                message = 'Installation wurde abgebrochen.';
+                message = m.pwa_install_cancelled();
             }
         } catch (error) {
-            message = 'Installation konnte nicht gestartet werden.';
+            message = m.pwa_install_error();
             console.error(error);
         } finally {
             installPrompt.set(null);
@@ -48,24 +49,24 @@
 </script>
 
 <svelte:head>
-    <title>NextJob installieren | NextJob</title>
+    <title>{m.settings_install()} | NextJob</title>
 </svelte:head>
 
 <div class="installation-page">
     <header>
-        <h2>NextJob installieren</h2>
-        <p>Deine lokale Jobplattform immer griffbereit.</p>
+        <h2>{m.settings_install()}</h2>
+        <p>{m.pwa_description()}</p>
     </header>
 
     <div class="app-card">
         <img
             src="/images/nextjob-icon-192.png"
-            alt="NextJob App-Symbol"
+            alt={m.pwa_icon_alt()}
         />
 
         <div>
             <h3>NextJob</h3>
-            <p>Direkt auf deinem Gerät.</p>
+            <p>{m.pwa_device_description()}</p>
         </div>
     </div>
 
@@ -81,7 +82,7 @@
     {#if $isInstalled}
         <div class="installed">
             <CheckCircle size={23} />
-            NextJob wird bereits als App verwendet.
+            {m.pwa_already_installed()}
         </div>
 
     {:else if $installPrompt}
@@ -93,39 +94,39 @@
             <Download size={20} />
 
             {installing
-                ? 'Installation wird gestartet...'
-                : 'NextJob installieren'}
+                ? m.pwa_installing()
+                : m.settings_install()}
         </button>
 
     {:else}
         <div class="instructions">
-            <h3>So installierst du NextJob</h3>
+            <h3>{m.pwa_instructions_title()}</h3>
 
             <div class="instruction">
                 <strong>iPhone / iPad – Safari</strong>
                 <ol>
-                    <li>Öffne NextJob in Safari.</li>
-                    <li>Tippe auf das Teilen-Symbol.</li>
-                    <li>Wähle „Zum Home-Bildschirm“.</li>
-                    <li>Bestätige mit „Hinzufügen“.</li>
+                    <li>{m.pwa_open_safari()}</li>
+                    <li>{m.pwa_ios_share()}</li>
+                    <li>{m.pwa_ios_home()}</li>
+                    <li>{m.pwa_ios_confirm()}</li>
                 </ol>
             </div>
 
             <div class="instruction">
                 <strong>Mac – Safari</strong>
                 <ol>
-                    <li>Öffne NextJob in Safari.</li>
-                    <li>Öffne das Menü „Ablage“.</li>
-                    <li>Wähle „Zum Dock hinzufügen“, falls verfügbar.</li>
+                    <li>{m.pwa_open_safari()}</li>
+                    <li>{m.pwa_mac_file()}</li>
+                    <li>{m.pwa_mac_dock()}</li>
                 </ol>
             </div>
 
             <div class="instruction">
                 <strong>Chrome / Edge</strong>
                 <ol>
-                    <li>Öffne das Browser-Menü.</li>
-                    <li>Suche nach der Installationsoption.</li>
-                    <li>Bestätige die Installation, falls angeboten.</li>
+                    <li>{m.pwa_browser_menu()}</li>
+                    <li>{m.pwa_browser_option()}</li>
+                    <li>{m.pwa_browser_confirm()}</li>
                 </ol>
             </div>
         </div>
@@ -136,8 +137,7 @@
     {/if}
 
     <p class="note">
-        Keine Installation über einen App Store erforderlich.
-        Die Verfügbarkeit hängt von deinem Browser ab.
+        {m.pwa_install_note()}
     </p>
 </div>
 
