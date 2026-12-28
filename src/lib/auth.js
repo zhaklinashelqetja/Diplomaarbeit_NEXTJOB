@@ -1,4 +1,6 @@
 import { writable } from 'svelte/store';
+import { getLocale } from '$lib/paraglide/runtime.js';
+import { saveEmailLanguage } from '$lib/emailLanguage.js';
 import { API_URL } from '$lib/api.js';
 
 export const isLoggedIn = writable(false);
@@ -53,6 +55,7 @@ export async function loadCurrentUser() {
 
         currentUser.set(user);
         isLoggedIn.set(true);
+        void saveEmailLanguage(getLocale());
 
         return user;
     } catch (error) {

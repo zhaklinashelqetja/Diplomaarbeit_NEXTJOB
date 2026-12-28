@@ -90,8 +90,11 @@ def cancel_subscription():
 # ---------- e-mail preferences ----------
 
 def _prefs_out(prefs):
-    return {k: prefs[k] for k in (*PREFERENCE_FIELDS, "newsletter_changed_at",
-                                  "updated_at")}
+    return {
+        **{k: prefs[k] for k in (*PREFERENCE_FIELDS,
+                                "newsletter_changed_at", "updated_at")},
+        "preferred_language": prefs.get("preferred_language", "de"),
+    }
 
 
 @bp.get("/users/me/email-preferences")
@@ -107,12 +110,17 @@ def update_email_preferences():
     uid = g.user["user_id"]
     d = request.get_json(silent=True) or {}
     updates = {k: d[k] for k in PREFERENCE_FIELDS if k in d}
-    if not updates:
+    if not updates and "preferred_language" not in d:
         return jsonify({"error": "Nothing to update",
                         "fields": list(PREFERENCE_FIELDS)}), 400
     if any(not isinstance(v, bool) for v in updates.values()):
         return jsonify({"error": "Values must be true or false"}), 400
-    old = get_email_preferences(uid)                     # creates the row
+    if "preferred_language" in d:
+        if d["preferred_language"] not in ("de", "sq", "en"):
+            return jsonify({"error": "Unsupported language"}), 400
+        updates["preferred_language"] = d["preferred_language"]
+
+    old = get_email_preferences(uid)
     sets = ", ".join(f"{k}=%s" for k in updates)
     if "newsletter" in updates and updates["newsletter"] != old["newsletter"]:
         sets += ", newsletter_changed_at=UTC_TIMESTAMP()"

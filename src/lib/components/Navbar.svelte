@@ -1,5 +1,6 @@
 <script>
     import { goto } from '$app/navigation';
+    import { saveEmailLanguage } from '$lib/emailLanguage.js';
     import {
         showDesktopNotificationOnce
     } from '$lib/desktopNotifications.js';
@@ -490,6 +491,7 @@
     function changeLanguage(locale) {
         if (selectedLocale === locale) return;
 
+        void saveEmailLanguage(locale);
         setLocale(locale);
         selectedLocale = locale;
         searchOpen = false;

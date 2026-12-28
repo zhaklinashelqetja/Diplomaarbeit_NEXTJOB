@@ -1,5 +1,6 @@
 
 <script>
+    import { saveEmailLanguage } from '$lib/emailLanguage.js';
     import * as m from '$lib/paraglide/messages.js';
     import { getLocale, setLocale } from '$lib/paraglide/runtime.js';
     import { currentUser, isLoggedIn } from '$lib/auth.js';
@@ -12,6 +13,7 @@
 
         if (selectedLocale === locale) return;
 
+        void saveEmailLanguage(locale);
         setLocale(locale);
         selectedLocale = locale;
     }
