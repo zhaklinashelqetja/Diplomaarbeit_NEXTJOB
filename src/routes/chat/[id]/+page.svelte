@@ -322,7 +322,7 @@
             const data = await response.json();
 
             if (!response.ok) {
-                error = data.error || 'chat_send_failed';
+                error = 'chat_send_failed';
                 return;
             }
 
@@ -387,7 +387,7 @@
 </script>
 
 <svelte:head>
-    <title>Chat | NextJob</title>
+    <title>{m.chat_title()} | NextJob</title>
 </svelte:head>
 
 <div class="min-h-screen bg-[#F5F1EE] text-[#2A2E38]">
@@ -412,7 +412,7 @@
                 <div>
                     <p class="mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#2A2E38]/50">
                         <span class="h-2 w-2 rounded-full bg-[#62AA97]"></span>
-                        NEXTJOB / CHAT
+                        NEXTJOB / {m.chat_title()}
                     </p>
 
                     <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
@@ -554,6 +554,7 @@
                             type="text"
                             bind:value={newMessage}
                             placeholder={m.chat_message_placeholder()}
+                            aria-label={m.chat_message_placeholder()}
                             autocomplete="off"
                             class="min-w-0 flex-1 border border-[#2A2E38]/15 bg-[#F8F7F4] px-4 py-4 text-sm text-[#2A2E38] outline-none transition placeholder:text-[#2A2E38]/35 focus:border-[#62AA97] sm:px-5"
                         />
@@ -561,6 +562,7 @@
                         <button
                             type="submit"
                             disabled={sending || !newMessage.trim()}
+                            aria-label={sending ? m.chat_sending() : m.chat_send()}
                             class="flex shrink-0 items-center justify-center gap-3 bg-[#2A2E38] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#62AA97] disabled:cursor-not-allowed disabled:opacity-50 sm:px-7"
                         >
                             <span class="hidden sm:inline">

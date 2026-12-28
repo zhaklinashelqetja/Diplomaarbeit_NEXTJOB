@@ -77,7 +77,7 @@
 
             if (!response.ok || !Array.isArray(data)) {
                 if (!background || conversations.length === 0) {
-                    error = data.error || 'chat_load_error';
+                    error = 'chat_load_error';
                 }
                 return;
             }
