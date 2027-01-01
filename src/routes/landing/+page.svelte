@@ -70,12 +70,12 @@
  ];
 
  const categoryImages = [
-  'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=80',
+  '/images/handwerker.jpg',
   '/images/elektrotechnik.jpg',
   '/images/mauer.jpg',
   '/images/architekt.png',
-  'https://images.unsplash.com/photo-1601058268499-e5266a7c8b47?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
+  '/images/holzarbeiten.jpg',
+  '/images/garten.jpg',
   '/images/sanitar.jpg',
   '/images/medien.jpg',
   '/images/it.jpg'
@@ -97,12 +97,22 @@
 
 <svelte:head>
  <title>{m.landing_seo_title()}</title>
- <meta name="description" content={m.landing_seo_description()} />
- <meta name="keywords" content={m.landing_seo_keywords()} />
- <meta name="robots" content="index, follow" />
- <meta property="og:title" content={m.landing_seo_title()} />
- <meta property="og:description" content={m.landing_seo_description()} />
- <meta property="og:type" content="website" />
+ <meta
+        name="description"
+        content="Finde lokale Handwerker und Dienstleistungen in Shkodër oder biete deine Fähigkeiten auf NextJob an."
+    />
+
+    <meta
+        name="keywords"
+        content="Jobs Shkodër, Handwerker, Elektriker, Maler, Dienstleistungen"
+    />
+
+    <meta property="og:title" content="NextJob – Lokale Dienstleistungen" />
+
+    <meta
+        property="og:description"
+        content="Finde passende Dienstleistungen und Jobnehmer in Shkodër."
+    />
 </svelte:head>
 
 <div class="nextjob-landing overflow-hidden bg-[#F5F1EE] text-[#2A2E38]">
@@ -196,7 +206,11 @@
      </div>
 
      <div class="relative min-h-[205px] overflow-hidden bg-[#DDE5DF] md:min-h-[260px]">
+<<<<<<< HEAD
       <img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=700&q=85" alt={m.landing_popular_gardening()} class="absolute inset-0 h-full w-full object-cover"/>
+=======
+      <img src="/images/garten.jpg" alt="Gartenarbeit" class="absolute inset-0 h-full w-full object-cover"/>
+>>>>>>> 24a10b5 (added the photos that were taken by us)
       <div class="absolute inset-0 bg-[#2A2E38]/15"></div>
       <div class="absolute bottom-4 left-4 bg-white px-4 py-3 text-base font-bold text-[#2A2E38]">{m.landing_garten_name()}</div>
      </div>

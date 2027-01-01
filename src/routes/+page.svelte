@@ -20,14 +20,14 @@
   let brief = $state('');
 
   const categories = $derived([
-    { name: m.home_category_digital(), detail: m.home_category_digital_detail(), image: 'creative-work.jpg', alt: m.home_image_camera(), icon: Camera, position: 'center' },
+    { name: m.home_category_digital(), detail: m.home_category_digital_detail(), image: 'fotograf.jpg', alt: m.home_image_camera(), icon: Camera, position: 'center' },
     { name: m.home_category_tutoring(), detail: m.home_category_tutoring_detail(), image: 'tutoring.jpg', alt: m.home_image_tutoring(), icon: BookOpen, position: 'center' },
-    { name: m.home_category_events(), detail: m.home_category_events_detail(), image: 'hospitality.jpg', alt: m.home_image_barista(), icon: Coffee, position: '74% center' },
-    { name: m.home_category_home(), detail: m.home_category_home_detail(), image: 'carpenter-workshop.jpg', alt: m.home_image_carpenter(), icon: Hammer, position: '62% center' }
+    { name: m.home_category_events(), detail: m.home_category_events_detail(), image: 'garten.jpg', alt: m.home_image_barista(), icon: Coffee, position: '74% center' },
+    { name: m.home_category_home(), detail: m.home_category_home_detail(), image: 'sanitar.jpg', alt: m.home_image_carpenter(), icon: Hammer, position: '62% center' }
   ]);
 
   const steps = $derived([
-    { title: m.home_step1_title(), text: m.home_step1_text(), image: 'creative-work.jpg', alt: m.home_image_camera() },
+    { title: m.home_step1_title(), text: m.home_step1_text(), image: 'architekt.jpg', alt: m.home_image_camera() },
     { title: m.home_step2_title(), text: m.home_step2_text(), image: 'tutoring.jpg', alt: m.home_image_tutoring() },
     { title: m.home_step3_title(), text: m.home_step3_text(), image: 'carpenter-workshop.jpg', alt: m.home_image_carpenter_focus() }
   ]);
